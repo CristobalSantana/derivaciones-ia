@@ -1,14 +1,18 @@
 import csv
+import json
 import re
 from collections import Counter
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+from google.genai import types
 
-from componente import ocultar, tiene_datos_personales
+from componente import ocultar, procesar, tiene_datos_personales
 
 with open(Path(__file__).parent / "datos/06_derivaciones/derivaciones.csv", encoding="utf-8", newline="") as f:
-    TEXTOS = [r["texto"] for r in csv.DictReader(f)]
+    FILAS = list(csv.DictReader(f))
+TEXTOS = [f["texto"] for f in FILAS]
 
 
 # CA2: en el paquete se ocultan 5 teléfonos, 3 correos, 2 RUT y 2 nombres, sin tocar los otros 110 textos.
@@ -42,3 +46,34 @@ def test_no_toca_datos_clinicos():
     texto = "Presión 170/100, baja de 4 kg en 2 meses, hemoglobina 8,5 a los 50 años, control el 16-12-2026."
     assert ocultar(texto) == texto
     assert not tiene_datos_personales(texto)
+
+
+# Reemplaza a Gemini en las pruebas: valida la configuración y guarda lo que recibe.
+class ClienteFalso:
+    def __init__(self, falla=False):
+        self.models, self.falla, self.enviados = self, falla, []
+
+    def generate_content(self, model, contents, config):
+        types.GenerateContentConfig(**config)
+        if self.falla:
+            raise ConnectionError("sin respuesta")
+        self.enviados.append(contents)
+        texto = '{"especialidad": "Otra", "urgencia": "Regular", "cita": "x", "motivo": "y", "duda": false}'
+        uso = SimpleNamespace(prompt_token_count=1, candidates_token_count=1, thoughts_token_count=None)
+        return SimpleNamespace(text=texto, usage_metadata=uso)
+
+
+# CA2: al modelo solo llegan textos ocultos, y una segunda corrida no repite consultas.
+def test_ca2_lo_enviado_al_modelo(tmp_path):
+    cliente = ClienteFalso()
+    procesar(FILAS, cliente, tmp_path / "modelo.jsonl", pausa=0)
+    procesar(FILAS, cliente, tmp_path / "modelo.jsonl", pausa=0)
+    assert cliente.enviados == [ocultar(t) for t in TEXTOS]
+    assert not any(tiene_datos_personales(t) for t in cliente.enviados)
+
+
+# Si el modelo no responde, queda el error registrado y sin respuesta.
+def test_modelo_sin_respuesta(tmp_path):
+    procesar(FILAS[:1], ClienteFalso(falla=True), tmp_path / "modelo.jsonl", pausa=0)
+    registro = json.loads((tmp_path / "modelo.jsonl").read_text(encoding="utf-8"))
+    assert registro["error"] == "sin respuesta" and "respuesta" not in registro
