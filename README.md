@@ -2,17 +2,104 @@
 
 Problema 6 del desafío técnico de Talento UC CHRISTUS. Datos 100 % ficticios.
 
+El componente lee derivaciones de atención primaria, propone especialidad y urgencia con una explicación breve, y manda a revisión humana lo dudoso o con señales de alarma. Propone; la decisión la toma una persona.
+
 ## Cómo ejecutar
 1. Descomprime el paquete del desafío en `datos/` (queda `datos/06_derivaciones/`). No se sube al repositorio.
 2. `python -m pip install -r requirements.txt`
-3. `python -m pytest test_componente.py`
-4. Abre `01_analisis_datos.ipynb` (análisis de los datos) y `02_evaluacion.ipynb` (evaluación). La evaluación usa las respuestas guardadas en `resultados/modelo.jsonl` y genera `salida.csv`.
+3. `python -m pytest test_componente.py` (26 pruebas).
+4. Abre `01_analisis_datos.ipynb` y `02_evaluacion.ipynb`. La evaluación lee las respuestas guardadas en `resultados/modelo.jsonl`, no necesita API key y genera `salida.csv`.
 
-`entrada/` tiene lo que se publica: las derivaciones ya sin datos personales (`python ocultar_csv.py datos/06_derivaciones/derivaciones.csv entrada/derivaciones_ocultas.csv`) y la guía de urgencia.
+Para volver a consultar el modelo, guarda la key en un archivo `.env` (`GEMINI_API_KEY=...`) y corre `python correr_modelo.py entrada/derivaciones_ocultas.csv`. En GitHub, guárdala como secreto `GEMINI_API_KEY` y corre **Actions → Consultar modelo**.
 
-## Consultar el modelo
-En GitHub: guarda la API key como secreto `GEMINI_API_KEY` (Settings → Secrets and variables → Actions) y corre **Actions → Consultar modelo → Run workflow**.
+## Cómo funciona
+1. **Ocultar datos personales** (`ocultar`). RUT, teléfonos, correos y nombres se reemplazan por marcas como `[RUT]`. Si después queda algo con forma de dato personal, el texto no se envía al modelo.
+2. **Modelo** (`consultar_modelo`). Gemini 3.5 Flash-Lite recibe el texto oculto y la guía de urgencia, y responde con un formato fijo: especialidad (lista cerrada), urgencia (Urgente, Preferente o Regular), una cita copiada del texto, el motivo y si tiene dudas.
+3. **Red de seguridad** (`red_de_seguridad`). Busca los signos de alarma de la guía y sus sinónimos, sin contar los negados («sin desmayos»). Solo puede subir la precaución.
+4. **Decisión** (`decidir`):
+   - Si el modelo dice Urgente, queda Urgente.
+   - Si dice otra cosa y hay una señal de alarma, va a revisión humana.
+   - Si duda o su cita no está en el texto, va a revisión humana.
+   - Si no, queda lo que propone el modelo.
+   - Si el modelo no responde, se usa la regla simple marcada como «Respaldo», con confianza baja.
+5. **Explicación**. Hasta 30 palabras, con una cita literal del texto entre «».
 
-En tu computador: crea un archivo `.env` con `GEMINI_API_KEY=tu_clave` y corre `python correr_modelo.py entrada/derivaciones_ocultas.csv`.
+## Decisiones
+- **Un modelo de lenguaje con la guía como instrucciones, no un clasificador entrenado.** Hay solo 40 derivaciones etiquetadas, y el paquete completo son esos 40 casos repetidos 3 veces: no alcanza para entrenar, y la guía ya define los criterios.
+- **Sin ejemplos del paquete en las instrucciones.** Cada caso tiene copias en la evaluación; mostrarle ejemplos sería darle las respuestas.
+- **El modelo propone y reglas fijas resguardan.** La red de seguridad no depende del modelo, así que tampoco deja urgentes como Regular cuando el modelo falla o no responde.
+- **Formato fijo de respuesta.** La API obliga a responder dentro de las listas cerradas, y el componente valida cada respuesta.
+- **Respuestas guardadas.** Cada consulta queda en `resultados/modelo.jsonl` con lo enviado y lo respondido: la evaluación se repite igual sin volver a consultar, y lo enviado se puede auditar.
+- **Temperatura por defecto.** Google recomienda no bajarla en los modelos Gemini 3. La variación que eso produce se resguarda con la revisión humana.
+- **Regla simple solo con las palabras de la guía**, para que la comparación sea honesta. Los sinónimos están en la red de seguridad.
+- **Ante la duda, se oculta.** El patrón de nombres prefiere ocultar de más.
+- **No se usan `edad_rango` ni `senal_de_alarma`**, porque no calzan con el texto (ver `01_analisis_datos.ipynb`).
+- **Descartados:** un modelo local (había que instalarlo y descargarlo), GitHub Models (retirado en julio de 2026) y Gemini 3.8 Flash (la cuota gratuita reportada, de unas 20 consultas al día, no alcanzaba para el plazo).
 
-Las dos formas guardan en `resultados/modelo.jsonl` el texto enviado y la respuesta del modelo. Si se corta, se vuelve a correr y retoma donde quedó.
+## Resultados
+**Métrica principal:** proporción de derivaciones con la urgencia correcta sin pasar por revisión humana, con una condición que no se negocia: ninguna Urgente puede quedar como Regular (CA1). La revisión humana es un resultado seguro pero cuesta tiempo, así que no cuenta como acierto; de lo contrario, mandar todo a revisión mejoraría el puntaje.
+
+Las 80 derivaciones sin etiqueta son copias de las 40 etiquetadas. Para medir en las 120, cada copia hereda la etiqueta de su caso.
+
+| Variante | Urgencia correcta (40 / 120) | Especialidad correcta (40 / 120) | Urgentes como Regular (40 / 120) | A revisión humana (40 / 120) |
+|---|---|---|---|---|
+| Regla simple de palabras clave | 67,5 % / 67,5 % | 87,5 % / 87,5 % | 4 / 12 | 0 / 0 |
+| Modelo solo | 97,5 % / 94,2 % | 97,5 % / 97,5 % | 0 / 0 | 0 / 0 |
+| **Componente** | **97,5 % / 93,3 %** | **97,5 % / 97,5 %** | **0 / 0** | 0 / 1 |
+| Respaldo, sin modelo | 67,5 % / 67,5 % | 87,5 % / 87,5 % | 0 / 0 | 4 / 12 |
+
+- Las 24 urgentes de las 120 (8 casos con 3 copias cada uno) quedan como Urgente.
+- Los 7 errores de urgencia son Preferente propuestas como Regular. Otro caso fue a revisión humana porque el modelo dudó.
+- 8 de los 11 errores son de Cardiología.
+- La matriz de confusión, los errores y las copias con respuestas distintas están en `02_evaluacion.ipynb`.
+
+## Tres errores explicados
+1. **Soplo cardíaco nuevo, sin síntomas** (DER-046 y sus copias). Etiqueta: Preferente. Componente: Regular. El modelo leyó «sin síntomas» y «control» como una condición estable, y la guía no menciona los hallazgos nuevos. Qué cambiaría: indicar en las instrucciones que un hallazgo nuevo no es un control estable, y pedir que marque duda cuando el caso no calza con la guía.
+2. **Certificado de aptitud física** (DER-106 y sus copias). Etiqueta: Cardiología. Componente: Otra. Es una convención de las etiquetas que la guía no explica. Qué cambiaría: confirmar la convención con la red y escribirla en las instrucciones, en vez de ajustar el componente a estos datos.
+3. **Palpitaciones frecuentes, sin desmayos** (DER-100, DER-048 y DER-115). Etiqueta: Preferente. El modelo propuso Preferente para DER-100 y Regular para las otras dos, que solo cambian «tres» por «cuatro» semanas: no responde siempre igual. Qué cambiaría: consultar tres veces y, si las respuestas no coinciden, mandar el caso a revisión humana.
+
+## Límites
+- Los resultados se midieron con los mismos 40 casos que se usaron para diseñar la regla y la red de seguridad, así que son optimistas.
+- Con 8 urgentes, acertar las 8 solo permite afirmar, con 95 % de confianza, que la tasa real de urgentes perdidas es menor a 31 %.
+- El modelo no responde siempre igual (3 casos con respuestas distintas entre copias) y subestima los casos grises.
+- La red de seguridad reconoce solo los sinónimos de su lista y negaciones simples dentro de la misma frase.
+- El patrón de nombres también oculta términos clínicos con mayúscula («Medicina Interna») y no detecta un nombre solo al inicio de una oración.
+- Si el modelo no responde, el respaldo acierta menos (67,5 %) y manda más casos a revisión humana.
+- Los datos son sintéticos y repetidos: no se sabe cómo funcionaría con derivaciones reales.
+
+## Privacidad
+- Los datos personales se ocultan antes de cualquier otro paso, y un control final impide enviar un texto si queda algo con forma de RUT, correo o teléfono.
+- Al modelo solo llega el texto oculto. Todo lo enviado queda en `resultados/modelo.jsonl`, y la evaluación comprueba que coincide con el texto oculto (CA2).
+- La explicación se arma desde el texto oculto, así que no puede contener datos personales.
+- El paquete original no se sube al repositorio, y cada archivo publicado se revisó contra los 12 datos personales del paquete.
+- La API key va en `.env` o como secreto de GitHub, nunca en el código, y se borra de los mensajes de error.
+- En el plan gratuito, Google usa el contenido de las consultas para mejorar sus productos. Aquí es aceptable porque los datos son ficticios y van ocultos; con pacientes reales habría que usar el plan pagado y un acuerdo de tratamiento de datos.
+
+## Costo y latencia
+- Plan gratuito: US$0.
+- Con precio pagado (gemini-3.5-flash-lite, US$0,30 por millón de tokens de entrada y US$2,50 por millón de salida, diciembre de 2026): unos 552 tokens de entrada y 69 de salida por derivación, es decir, US$0,00034 por derivación o US$0,34 por cada 1.000.
+- Respuesta típica de 1,5 segundos (p95: 2,4 s). Consultar las 120 tarda unos 15 a 20 minutos, porque el script espera 6,5 segundos entre consultas para respetar el límite gratuito.
+
+## Uso de IA
+- Usé Claude (Anthropic) como asistente: propuso y escribió el análisis de datos, el código, las pruebas y los borradores de este README. Gemini 3.5 Flash-Lite es el modelo dentro del componente.
+- Lo que hice yo: elegí el problema, conseguí la API key, ejecuté la consulta al modelo, revisé los resultados y pedí que se me explicara cada decisión, cuestionando las que no me convencían.
+- Cómo se validó lo que propuso la IA:
+  - 26 pruebas automáticas, incluido un modelo simulado que responde Regular a todo (CA1).
+  - Revisión de las 120 respuestas del modelo: ninguna con error, y lo enviado coincide con el texto oculto.
+  - Revisé en el CSV original los datos personales que encontró el análisis. En Excel no se veían porque el «;» partía el texto en dos columnas; en un editor de texto sí estaban.
+  - Cuestioné si bastaba cruzar las etiquetas en vez de usar un modelo. Se comprobó que el modelo no recibe las etiquetas y que la especialidad no determina la urgencia: en Cardiología hay casos urgentes, preferentes y regulares.
+- Correcciones: la búsqueda de «rut» sin distinguir mayúsculas confundía «control de rutina» con un RUT; se corrigió exigiendo «RUT» con límites de palabra.
+
+## Archivos
+| Archivo | Contenido |
+|---|---|
+| `componente.py` | El componente |
+| `correr_modelo.py` | Consulta el modelo (necesita la key) |
+| `ocultar_csv.py` | Genera `entrada/derivaciones_ocultas.csv` |
+| `test_componente.py` | Pruebas de CA1 a CA4 |
+| `01_analisis_datos.ipynb` | Análisis de los datos |
+| `02_evaluacion.ipynb` | Evaluación; genera `salida.csv` |
+| `entrada/` | Derivaciones sin datos personales y guía de urgencia |
+| `resultados/modelo.jsonl` | Lo enviado al modelo y lo que respondió |
+| `salida.csv` | Salida en el formato pedido |
+| `.github/workflows/modelo.yml` | Consulta del modelo en GitHub Actions |
