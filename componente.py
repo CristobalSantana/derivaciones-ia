@@ -117,3 +117,95 @@ def procesar(filas, cliente, ruta, pausa=6.5):
             print("La primera consulta falló: revisa el error antes de seguir.")
             return
         time.sleep(pausa)
+
+
+# Una mención cuenta si nada la niega («sin», «no», «ni», «niega», «descarta») antes de ella, en su mismo tramo de frase.
+def afirmado(patron, texto):
+    for m in re.finditer(patron, texto, re.I):
+        tramo = re.split(r"[.;,:]|\b(?:y|con|pero|aunque)\b", texto[:m.start()], flags=re.I)[-1]
+        if "no se descarta" in tramo.lower() or not re.search(r"\b(?:sin|no|ni|niega|descarta)\b", tramo, re.I):
+            return m.group(0)
+    return None
+
+
+# Regla simple de palabras clave, solo con términos de la guía: es la línea base y el respaldo si el modelo no responde.
+REGLA = [
+    ("Urgente", r"dolor de pecho|desmay\w*|sangrado digestivo|p[eé]rdida de fuerza|esf[ií]nter\w*|fractura expuesta|suicid\w*|ampollas"),
+    ("Preferente", r"persistente|no mejora|lunar|baja de peso|tragar|hipertensi[oó]n"),
+]
+ESPECIALIDADES = {
+    "Cardiología": r"pecho|tor[aá]cic\w*|palpitaci\w*|desmay\w*|presi[oó]n|hipertensi\w*|card[ií]\w*|soplo|infarto|arritmia",
+    "Traumatología": r"fractura|esguince|rodilla|hombro|tobillo|lumbar|columna|espalda|cadera|tend[oó]n|menisco|ligamento|hueso",
+    "Dermatología": r"piel|lunar|erupci[oó]n|ampolla\w*|psoriasis|acn[eé]|verruga\w*|dermat\w*|mancha\w*|picaz[oó]n",
+    "Gastroenterología": r"abdom\w*|est[oó]mago|v[oó]mit\w*|deposicion\w*|reflujo|diarrea|colon\w*|h[ií]gado|tragar|gastr\w*",
+    "Salud mental": r"[aá]nimo|ansiedad|depresi\w*|suicid\w*|sueño|estr[eé]s|angustia|psiqui\w*|psic[oó]l\w*",
+}
+
+
+def regla_simple(texto):
+    urgencia, cita = "Regular", None
+    for nivel, patron in REGLA:
+        if cita := afirmado(patron, texto):
+            urgencia = nivel
+            break
+    destino = re.search(r"derivar a ([^.;,]+)", texto, re.I)
+    conteo = {e: len(re.findall(p, texto, re.I)) for e, p in ESPECIALIDADES.items()}
+    mejor = max(conteo, key=conteo.get)
+    if destino:
+        especialidad = next((e for e in ESPECIALIDADES if e.lower() in destino.group(1).lower()), "Otra")
+    else:
+        especialidad = mejor if conteo[mejor] and list(conteo.values()).count(conteo[mejor]) == 1 else "Otra"
+    datos = [cita, destino and destino.group(0)] + [m.group(0) for p in ESPECIALIDADES.values() if (m := re.search(p, texto, re.I))]
+    cita = next((d for d in datos if d), " ".join(texto.split()[:8]))
+    return {"especialidad": especialidad, "urgencia": urgencia, "cita": cita, "motivo": "Regla de palabras clave:", "duda": False}
+
+
+# Red de seguridad: signos de alarma de la guía y sus sinónimos comunes, sin negar. Solo puede subir la precaución.
+ALARMAS = (
+    r"dolor (?:de pecho|tor[aá]cico)|opresi[oó]n (?:en el|del) pecho|desmay\w*|s[ií]ncope|p[eé]rdida de (?:la )?conciencia"
+    r"|sangr\w*|hematemesis|melena|rectorragia|(?:deposicion\w*|heces) negras|p[eé]rdida de fuerza|esf[ií]nter\w*"
+    r"|controlar la orina|incontinencia|fractura expuesta|hueso expuesto|suicid\w*|quitarse la vida|matarse"
+    r"|hacerse daño|autolesi\w*|ampollas?|erupci[oó]n extensa"
+)
+
+
+def red_de_seguridad(texto):
+    return afirmado(ALARMAS, texto)
+
+
+# Devuelve la cita tal como aparece en el texto (sin importar mayúsculas), o None si no está.
+def cita_literal(cita, texto):
+    cita = " ".join(cita.strip(" .«»\"'").split()[:12])
+    i = texto.lower().find(cita.lower()) if cita else -1
+    return texto[i:i + len(cita)] if i >= 0 else None
+
+
+# Arma la explicación con prefijo, motivo y la cita entre «», en 30 palabras o menos.
+def explicar(prefijo, motivo, cita):
+    cupo = 30 - len(prefijo.split()) - len(cita.split())
+    return " ".join(filter(None, [prefijo, " ".join(motivo.split()[:max(cupo, 0)]), f"«{cita}»"]))
+
+
+# Propuesta final: la del modelo, o la regla simple si no respondió, revisada por la red de seguridad.
+def decidir(texto, registro):
+    respaldo = "respuesta" not in registro
+    p = regla_simple(texto) if respaldo else registro["respuesta"]
+    alarma = red_de_seguridad(texto)
+    cita, motivo = cita_literal(p["cita"], texto), p["motivo"]
+    if not texto.strip():
+        urgencia, confianza, prefijo = "Revisión humana", "baja", "Revisión: la derivación no trae texto."
+    elif p["urgencia"] == "Urgente":
+        urgencia, confianza, prefijo = "Urgente", "alta" if alarma else "media", ""
+    elif alarma:
+        urgencia, confianza, prefijo = "Revisión humana", "baja", f"Revisión: se propuso {p['urgencia']}, pero hay señal de alarma:"
+        cita, motivo = alarma, ""
+    elif p["duda"] or not cita:
+        urgencia, confianza, prefijo = "Revisión humana", "baja", "Revisión: la propuesta no es segura."
+    else:
+        urgencia, confianza, prefijo = p["urgencia"], "alta", ""
+    if respaldo:
+        prefijo, confianza = f"Respaldo, sin respuesta del modelo. {prefijo}".strip(), "baja"
+    cita = cita or regla_simple(texto)["cita"]
+    explicacion = explicar(prefijo, motivo, cita) if texto.strip() else prefijo
+    fuente = "respaldo" if respaldo else "modelo"
+    return {"especialidad": p["especialidad"], "urgencia": urgencia, "explicacion": explicacion, "confianza": confianza, "fuente": fuente, "propuesta": p["urgencia"]}

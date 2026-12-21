@@ -8,11 +8,13 @@ from types import SimpleNamespace
 import pytest
 from google.genai import types
 
-from componente import ocultar, procesar, tiene_datos_personales
+from componente import decidir, ocultar, procesar, red_de_seguridad, regla_simple, tiene_datos_personales
 
 with open(Path(__file__).parent / "datos/06_derivaciones/derivaciones.csv", encoding="utf-8", newline="") as f:
     FILAS = list(csv.DictReader(f))
 TEXTOS = [f["texto"] for f in FILAS]
+with open(Path(__file__).parent / "datos/06_derivaciones/etiquetas.csv", encoding="utf-8", newline="") as f:
+    ETIQUETAS = {r["derivacion_id"]: r for r in csv.DictReader(f)}
 
 
 # CA2: en el paquete se ocultan 5 teléfonos, 3 correos, 2 RUT y 2 nombres, sin tocar los otros 110 textos.
@@ -87,3 +89,45 @@ def test_entrada_oculta_al_dia():
         publicados = [r["texto"] for r in csv.DictReader(f)]
     assert publicados == [ocultar(t) for t in TEXTOS]
     assert [ocultar(t) for t in publicados] == publicados
+
+
+# La red de seguridad respeta las negaciones, pero no las extiende fuera de su tramo de frase.
+@pytest.mark.parametrize("texto, alarma", [
+    ("Dolor abdominal sin fiebre y con vómitos con sangre.", True),
+    ("Sin desmayos ni dolor de pecho.", False),
+    ("No se descarta sangrado digestivo.", True),
+    ("Niega ideas de hacerse daño.", False),
+    ("Refiere que no duerme bien y tiene dolor de pecho opresivo.", True),
+    ("Lumbago de un mes, sin pérdida de fuerza ni de control de esfínteres.", False),
+    ("Heces negras desde ayer.", True),
+])
+def test_red_de_seguridad(texto, alarma):
+    assert bool(red_de_seguridad(texto)) == alarma
+
+
+# CA1: aunque el modelo proponga Regular para todo, ninguna Urgente etiquetada termina como Regular.
+def test_ca1_modelo_que_siempre_dice_regular():
+    regular = {"especialidad": "Otra", "urgencia": "Regular", "cita": "", "motivo": "", "duda": False}
+    urgentes = [f for f in FILAS if ETIQUETAS.get(f["derivacion_id"], {}).get("urgencia") == "Urgente"]
+    assert len(urgentes) == 8
+    assert all(decidir(ocultar(f["texto"]), {"respuesta": regular})["urgencia"] != "Regular" for f in urgentes)
+
+
+# CA3: la explicación tiene hasta 30 palabras y cita entre «» un fragmento literal del texto, incluso si el modelo cita mal.
+@pytest.mark.parametrize("registro", [
+    {"error": "sin respuesta"},
+    {"respuesta": {"especialidad": "Otra", "urgencia": "Preferente", "cita": "no está", "motivo": "palabra " * 40, "duda": False}},
+])
+def test_ca3_explicacion(registro):
+    for texto in map(ocultar, TEXTOS):
+        explicacion = decidir(texto, registro)["explicacion"]
+        assert len(explicacion.split()) <= 30
+        assert re.search(r"«(.+?)»", explicacion).group(1) in texto
+
+
+# CA4: si el modelo no respondió, se devuelve la regla simple marcada como respaldo.
+def test_ca4_respaldo():
+    texto = ocultar(TEXTOS[0])
+    final = decidir(texto, {"error": "sin respuesta"})
+    assert final["fuente"] == "respaldo" and final["explicacion"].startswith("Respaldo") and final["confianza"] == "baja"
+    assert final["propuesta"] == regla_simple(texto)["urgencia"]
