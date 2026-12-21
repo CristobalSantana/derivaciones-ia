@@ -8,11 +8,10 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-# Un nombre: palabras con mayúscula, que pueden ir unidas por «de», «del», «de la» o «de los».
+# Datos personales y la marca que los reemplaza: primero los números y después los nombres,
+# que son palabras con mayúscula y pueden ir unidas por «de», «del», «de la» o «de los».
 PALABRA = r"[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+"
 SIGUE = rf"(?: (?:de |del |de la |de los )?{PALABRA})"
-
-# Datos personales y la marca que los reemplaza. Primero los números y después los nombres.
 PATRONES = [
     (r"\b\d{1,2}\.?\d{3}\.?\d{3}\s?-\s?[\dkK]\b", "[RUT]"),
     (r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", "[CORREO]"),
@@ -61,33 +60,24 @@ class Propuesta(BaseModel):
     duda: bool = Field(description="true si no está clara la urgencia")
 
 
-# Una consulta al modelo con el texto ya oculto.
-def consultar_modelo(texto, cliente):
-    inicio = time.time()
-    r = cliente.models.generate_content(
-        model=MODELO,
-        contents=texto,
-        config={"system_instruction": INSTRUCCIONES, "response_mime_type": "application/json", "response_json_schema": Propuesta.model_json_schema()},
-    )
-    uso = r.usage_metadata
-    return {
-        "respuesta": Propuesta.model_validate_json(r.text).model_dump(),
-        "tokens_entrada": uso.prompt_token_count,
-        "tokens_salida": (uso.candidates_token_count or 0) + (uso.thoughts_token_count or 0),
-        "segundos": round(time.time() - inicio, 2),
-    }
-
-
-# Reintenta si el servicio pide esperar (429) o está saturado (503). La key nunca queda en el mensaje de error.
-def consultar_con_reintentos(texto, cliente, pausa):
-    for _ in range(3):
+# Consulta al modelo con el texto ya oculto. Reintenta si el servicio pide esperar (429) o está saturado (503). La key nunca queda en el error.
+def consultar_modelo(texto, cliente, pausa):
+    config = {"system_instruction": INSTRUCCIONES, "response_mime_type": "application/json", "response_json_schema": Propuesta.model_json_schema()}
+    for espera in (0, 10 * pausa, 10 * pausa):
+        time.sleep(espera)
+        inicio = time.time()
         try:
-            return consultar_modelo(texto, cliente)
+            r = cliente.models.generate_content(model=MODELO, contents=texto, config=config)
+            return {
+                "respuesta": Propuesta.model_validate_json(r.text).model_dump(),
+                "tokens_entrada": r.usage_metadata.prompt_token_count,
+                "tokens_salida": (r.usage_metadata.candidates_token_count or 0) + (r.usage_metadata.thoughts_token_count or 0),
+                "segundos": round(time.time() - inicio, 2),
+            }
         except Exception as e:
-            error = str(e)[:300].replace(os.environ.get("GEMINI_API_KEY") or "[KEY]", "[KEY]")
+            error = str(e).replace(os.environ.get("GEMINI_API_KEY") or "[KEY]", "[KEY]")[:300]
             if not re.search("429|503", error):
                 break
-            time.sleep(10 * pausa)
     return {"error": error}
 
 
@@ -98,9 +88,7 @@ def procesar(filas, cliente, ruta, pausa=6.5):
     previos = [json.loads(linea) for linea in ruta.open(encoding="utf-8") if linea.strip()] if ruta.exists() else []
     hechos = {r["id"] for r in previos if "respuesta" in r and r["version"] == VERSION}
     exitos = 0
-    for fila in filas:
-        if fila["derivacion_id"] in hechos:
-            continue
+    for fila in [f for f in filas if f["derivacion_id"] not in hechos]:
         texto = ocultar(fila["texto"])
         registro = {"id": fila["derivacion_id"], "modelo": MODELO, "version": VERSION}
         if not texto.strip():
@@ -108,7 +96,7 @@ def procesar(filas, cliente, ruta, pausa=6.5):
         elif tiene_datos_personales(texto):
             registro["error"] = "no enviado: quedó un posible dato personal"
         else:
-            registro |= {"enviado": texto} | consultar_con_reintentos(texto, cliente, pausa)
+            registro |= {"enviado": texto} | consultar_modelo(texto, cliente, pausa)
         if "429" in registro.get("error", ""):
             print("Se agotó la cuota del modelo. Vuelve a correr el script más tarde: retoma donde quedó.")
             return
@@ -127,7 +115,7 @@ def afirmado(patron, texto):
     for m in re.finditer(patron, texto, re.I):
         tramo = re.split(r"[.;,:]|\b(?:y|con|pero|aunque)\b", texto[:m.start()], flags=re.I)[-1]
         if "no se descarta" in tramo.lower() or not re.search(r"\b(?:sin|no|ni|niega|descarta)\b", tramo, re.I):
-            return m.group(0)
+            return m[0]
     return None
 
 
@@ -146,21 +134,14 @@ ESPECIALIDADES = {
 
 
 def regla_simple(texto):
-    urgencia, cita = "Regular", None
-    for nivel, patron in REGLA:
-        if cita := afirmado(patron, texto):
-            urgencia = nivel
-            break
-    destino = re.search(r"derivar a ([^.;,]+)", texto, re.I)
-    conteo = {e: len(re.findall(p, texto, re.I)) for e, p in ESPECIALIDADES.items()}
-    mejor = max(conteo, key=conteo.get)
-    if destino:
-        especialidad = next((e for e in ESPECIALIDADES if e.lower() in destino.group(1).lower()), "Otra")
+    urgencia, cita = next(((u, c) for u, p in REGLA if (c := afirmado(p, texto))), ("Regular", None))
+    halladas = {e: re.findall(p, texto, re.I) for e, p in ESPECIALIDADES.items()}
+    if destino := re.search(r"derivar a ([^.;,]+)", texto, re.I):
+        opciones = [e for e in ESPECIALIDADES if e.lower() in destino[1].lower()][:1]
     else:
-        especialidad = mejor if conteo[mejor] and list(conteo.values()).count(conteo[mejor]) == 1 else "Otra"
-    datos = [cita, destino and destino.group(0)] + [m.group(0) for p in ESPECIALIDADES.values() if (m := re.search(p, texto, re.I))]
-    cita = next((d for d in datos if d), " ".join(texto.split()[:8]))
-    return {"especialidad": especialidad, "urgencia": urgencia, "cita": cita, "motivo": "Regla de palabras clave:", "duda": False}
+        opciones = [e for e, h in halladas.items() if h and len(h) == max(map(len, halladas.values()))]
+    cita = cita or (destino and destino[0]) or next((h[0] for h in halladas.values() if h), " ".join(texto.split()[:8]))
+    return {"especialidad": opciones[0] if len(opciones) == 1 else "Otra", "urgencia": urgencia, "cita": cita, "motivo": "Regla de palabras clave:", "duda": False}
 
 
 # Red de seguridad: signos de alarma de la guía y sus sinónimos comunes, sin negar. Solo puede subir la precaución.
@@ -178,36 +159,29 @@ def red_de_seguridad(texto):
 
 # Devuelve la cita tal como aparece en el texto (sin importar mayúsculas), o None si no está.
 def cita_literal(cita, texto):
-    cita = " ".join(cita.strip(" .«»\"'").split()[:12])
-    i = texto.lower().find(cita.lower()) if cita else -1
-    return texto[i:i + len(cita)] if i >= 0 else None
-
-
-# Arma la explicación con prefijo, motivo y la cita entre «», en 30 palabras o menos.
-def explicar(prefijo, motivo, cita):
-    cupo = 30 - len(prefijo.split()) - len(cita.split())
-    return " ".join(filter(None, [prefijo, " ".join(motivo.split()[:max(cupo, 0)]), f"«{cita}»"]))
+    m = re.search(re.escape(" ".join(cita.strip(" .«»\"'").split()[:12])), texto, re.I)
+    return m and m[0]
 
 
 # Propuesta final: la del modelo, o la regla simple si no respondió, revisada por la red de seguridad.
+# La explicación tiene hasta 30 palabras y una cita literal del texto entre «».
 def decidir(texto, registro):
     if not texto.strip():
-        return {"especialidad": "Otra", "urgencia": "Revisión humana", "explicacion": "Revisión: la derivación no trae texto.", "confianza": "baja", "fuente": "sin texto", "propuesta": None}
-    respaldo = "respuesta" not in registro
-    p = regla_simple(texto) if respaldo else registro["respuesta"]
-    alarma = red_de_seguridad(texto)
-    cita, motivo = cita_literal(p["cita"], texto), p["motivo"]
-    if p["urgencia"] == "Urgente":
-        urgencia, confianza, prefijo = "Urgente", "alta" if alarma else "media", ""
+        return {"especialidad": "Otra", "urgencia": "Revisión humana", "explicacion": "Revisión: la derivación no trae texto.", "confianza": "baja"}
+    regla, alarma, respaldo = regla_simple(texto), red_de_seguridad(texto), "respuesta" not in registro
+    p = regla if respaldo else registro["respuesta"]
+    urgencia, motivo, cita = p["urgencia"], p["motivo"], cita_literal(p["cita"], texto)
+    confianza, prefijo = "alta", ""
+    if urgencia == "Urgente":
+        confianza = "alta" if alarma else "media"
     elif alarma:
-        urgencia, confianza, prefijo = "Revisión humana", "baja", f"Revisión: se propuso {p['urgencia']}, pero hay señal de alarma:"
-        cita, motivo = alarma, ""
+        prefijo, motivo, cita = f"Revisión: se propuso {urgencia}, pero hay señal de alarma:", "", alarma
+        urgencia, confianza = "Revisión humana", "baja"
     elif p["duda"] or not cita or respaldo:
         urgencia, confianza, prefijo = "Revisión humana", "baja", "Revisión: la propuesta no es segura."
-    else:
-        urgencia, confianza, prefijo = p["urgencia"], "alta", ""
     if respaldo:
-        prefijo, confianza = f"Respaldo, sin respuesta del modelo. {prefijo}".strip(), "baja"
-    cita = cita or regla_simple(texto)["cita"]
-    fuente = "respaldo" if respaldo else "modelo"
-    return {"especialidad": p["especialidad"], "urgencia": urgencia, "explicacion": explicar(prefijo, motivo, cita), "confianza": confianza, "fuente": fuente, "propuesta": p["urgencia"]}
+        confianza, prefijo = "baja", f"Respaldo, sin respuesta del modelo. {prefijo}".strip()
+    cita = cita or regla["cita"]
+    cupo = max(30 - len(f"{prefijo} {cita}".split()), 0)
+    explicacion = " ".join([prefijo, *motivo.split()[:cupo], f"«{cita}»"]).strip()
+    return {"especialidad": p["especialidad"], "urgencia": urgencia, "explicacion": explicacion, "confianza": confianza}

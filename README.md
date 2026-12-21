@@ -28,7 +28,7 @@ Para volver a consultar el modelo, guarda la key en un archivo `.env` (`GEMINI_A
 ## Decisiones
 - **Un modelo de lenguaje con la guía como instrucciones, no un clasificador entrenado.** Hay solo 40 derivaciones etiquetadas, y el paquete completo son esos 40 casos repetidos 3 veces: no alcanza para entrenar, y la guía ya define los criterios.
 - **Sin ejemplos del paquete en las instrucciones.** Cada caso tiene copias en la evaluación; mostrarle ejemplos sería darle las respuestas.
-- **El modelo propone y reglas fijas resguardan.** La red de seguridad no depende del modelo, así que tampoco deja urgentes como Regular cuando el modelo falla o no responde.
+- **El modelo propone y reglas fijas resguardan.** La red de seguridad no depende del modelo: en el paquete, ninguna Urgente quedaría como Regular aunque el modelo respondiera Regular a todo. Con otras palabras protege menos (ver Límites).
 - **Formato fijo de respuesta.** La API obliga a responder dentro de las listas cerradas, y el componente valida cada respuesta.
 - **Respuestas guardadas.** Cada consulta queda en `resultados/modelo.jsonl` con lo enviado y lo respondido: la evaluación se repite igual sin volver a consultar, y lo enviado se puede auditar.
 - **Temperatura por defecto.** Google recomienda no bajarla en los modelos Gemini 3. La variación que eso produce se resguarda con la revisión humana.
@@ -82,8 +82,8 @@ Las 80 derivaciones sin etiqueta son copias de las 40 etiquetadas. Para medir en
 - La red no distingue antecedentes: un «desmayo hace cinco años» va a revisión humana.
 - Con 8 urgentes, acertar las 8 solo permite afirmar, con 95 % de confianza, que la tasa real de urgentes perdidas es menor a 31 %.
 - El modelo no responde siempre igual (3 casos con respuestas distintas entre copias) y subestima los casos grises.
-- La red de seguridad reconoce solo los sinónimos de su lista y negaciones simples dentro de la misma frase.
-- El patrón de nombres también oculta términos clínicos con mayúscula («Medicina Interna») y no detecta un nombre de pila suelto si no va después de «paciente», «Sra.» o similar.
+- La red de seguridad reconoce solo los sinónimos de su lista y negaciones simples dentro de la misma frase. Sola detecta las 8 urgentes del paquete, pero 3 de las 10 del set propio: con otras palabras, detectar una urgente depende del modelo.
+- El patrón de nombres también oculta términos clínicos con mayúscula («Medicina Interna») y no detecta un nombre de pila suelto si no va después de «paciente», «Sra.» o similar, ni nombres escritos en mayúsculas o minúsculas («JUAN PÉREZ»).
 - Si el modelo no responde, el respaldo es seguro pero casi todo queda para revisión humana (108 de 120).
 - Los datos son sintéticos y repetidos: no se sabe cómo funcionaría con derivaciones reales.
 
@@ -115,9 +115,8 @@ Las 80 derivaciones sin etiqueta son copias de las 40 etiquetadas. Para medir en
 |---|---|
 | `componente.py` | El componente |
 | `correr_modelo.py` | Consulta el modelo (necesita la key) |
-| `ocultar_csv.py` | Genera `entrada/derivaciones_ocultas.csv` |
 | `test_componente.py` | Pruebas de CA1 a CA4 |
-| `01_analisis_datos.ipynb` | Análisis de los datos |
+| `01_analisis_datos.ipynb` | Análisis de los datos; genera `entrada/derivaciones_ocultas.csv` |
 | `02_evaluacion.ipynb` | Evaluación; genera `salida.csv` |
 | `03_set_propio.ipynb` | Prueba con 40 derivaciones nuevas |
 | `entrada/` | Derivaciones sin datos personales, guía de urgencia y set propio (sus datos personales son inventados) |
