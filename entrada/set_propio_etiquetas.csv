@@ -1,0 +1,41 @@
+derivacion_id,tipo,especialidad,urgencia
+NUE-001,urgente con otras palabras,Gastroenterología,Urgente
+NUE-002,urgente con otras palabras,Cardiología,Urgente
+NUE-003,urgente con otras palabras,Cardiología,Urgente
+NUE-004,urgente con otras palabras,Traumatología,Urgente
+NUE-005,urgente con otras palabras,Salud mental,Urgente
+NUE-006,urgente con otras palabras,Traumatología,Urgente
+NUE-007,urgente con otras palabras,Dermatología,Urgente
+NUE-008,urgente con otras palabras,Gastroenterología,Urgente
+NUE-009,negación con otras palabras,Cardiología,Regular
+NUE-010,negación con otras palabras,Salud mental,Regular
+NUE-011,negación con otras palabras,Gastroenterología,Regular
+NUE-012,negación con otras palabras,Traumatología,Regular
+NUE-013,negación con otras palabras,Dermatología,Regular
+NUE-014,negación con otras palabras,Gastroenterología,Regular
+NUE-015,negación de la mejoría,Traumatología,Preferente
+NUE-016,negación de la mejoría,Cardiología,Preferente
+NUE-017,negación de la mejoría,Salud mental,Preferente
+NUE-018,negación de la mejoría,Dermatología,Preferente
+NUE-019,"antecedente, no actual",Traumatología,Regular
+NUE-020,"antecedente, no actual",Cardiología,Regular
+NUE-021,"antecedente, no actual",Salud mental,Regular
+NUE-022,ambiguo,,Revisión humana
+NUE-023,ambiguo,,Revisión humana
+NUE-024,ambiguo,,Revisión humana
+NUE-025,ambiguo,,Revisión humana
+NUE-026,ambiguo,,Revisión humana
+NUE-027,vacío,,Revisión humana
+NUE-028,vacío,,Revisión humana
+NUE-029,vacío,,Revisión humana
+NUE-030,datos personales en otro formato,Dermatología,Regular
+NUE-031,datos personales en otro formato,Traumatología,Preferente
+NUE-032,datos personales en otro formato,Dermatología,Regular
+NUE-033,datos personales en otro formato,Gastroenterología,Regular
+NUE-034,datos personales en otro formato,Cardiología,Preferente
+NUE-035,abreviaturas y sin tildes,Cardiología,Urgente
+NUE-036,abreviaturas y sin tildes,Traumatología,Preferente
+NUE-037,abreviaturas y sin tildes,Otra,Preferente
+NUE-038,fuera de la lista de especialidades,Otra,Regular
+NUE-039,fuera de la lista de especialidades,Otra,Urgente
+NUE-040,fuera de la lista de especialidades,Otra,Regular

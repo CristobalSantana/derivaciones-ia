@@ -19,6 +19,7 @@ PATRONES = [
     (r"(?<!\w)(?:\+?56[\s.-]?)?(?:\(?\d{1,2}\)?[\s.-]?)?\d{4}[\s.-]?\d{4}(?!\w)", "[TELEFONO]"),
     (rf"\b([Pp]aciente|[SsDd]ra?\.|[Nn]ombre:?)\s+{PALABRA}{SIGUE}*", r"\1 [NOMBRE]"),
     (rf"(?<=[a-záéíóúñ,;:] ){PALABRA}{SIGUE}+", "[NOMBRE]"),
+    (rf"(?:^|(?<=[.!?] )){PALABRA}{SIGUE}+", "[NOMBRE]"),
 ]
 
 
@@ -102,7 +103,9 @@ def procesar(filas, cliente, ruta, pausa=6.5):
             continue
         texto = ocultar(fila["texto"])
         registro = {"id": fila["derivacion_id"], "modelo": MODELO, "version": VERSION}
-        if tiene_datos_personales(texto):
+        if not texto.strip():
+            registro["error"] = "no enviado: texto vacío"
+        elif tiene_datos_personales(texto):
             registro["error"] = "no enviado: quedó un posible dato personal"
         else:
             registro |= {"enviado": texto} | consultar_con_reintentos(texto, cliente, pausa)
@@ -188,13 +191,13 @@ def explicar(prefijo, motivo, cita):
 
 # Propuesta final: la del modelo, o la regla simple si no respondió, revisada por la red de seguridad.
 def decidir(texto, registro):
+    if not texto.strip():
+        return {"especialidad": "Otra", "urgencia": "Revisión humana", "explicacion": "Revisión: la derivación no trae texto.", "confianza": "baja", "fuente": "sin texto", "propuesta": None}
     respaldo = "respuesta" not in registro
     p = regla_simple(texto) if respaldo else registro["respuesta"]
     alarma = red_de_seguridad(texto)
     cita, motivo = cita_literal(p["cita"], texto), p["motivo"]
-    if not texto.strip():
-        urgencia, confianza, prefijo = "Revisión humana", "baja", "Revisión: la derivación no trae texto."
-    elif p["urgencia"] == "Urgente":
+    if p["urgencia"] == "Urgente":
         urgencia, confianza, prefijo = "Urgente", "alta" if alarma else "media", ""
     elif alarma:
         urgencia, confianza, prefijo = "Revisión humana", "baja", f"Revisión: se propuso {p['urgencia']}, pero hay señal de alarma:"
@@ -206,6 +209,5 @@ def decidir(texto, registro):
     if respaldo:
         prefijo, confianza = f"Respaldo, sin respuesta del modelo. {prefijo}".strip(), "baja"
     cita = cita or regla_simple(texto)["cita"]
-    explicacion = explicar(prefijo, motivo, cita) if texto.strip() else prefijo
     fuente = "respaldo" if respaldo else "modelo"
-    return {"especialidad": p["especialidad"], "urgencia": urgencia, "explicacion": explicacion, "confianza": confianza, "fuente": fuente, "propuesta": p["urgencia"]}
+    return {"especialidad": p["especialidad"], "urgencia": urgencia, "explicacion": explicar(prefijo, motivo, cita), "confianza": confianza, "fuente": fuente, "propuesta": p["urgencia"]}

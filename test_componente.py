@@ -38,6 +38,7 @@ def test_ca2_paquete():
     ("Viene con su hija Ana María Soto.", "Soto"),
     ("Llamar a su hijo Juan del Río.", "Juan"),
     ("Paciente María de la Luz Pérez, 70 años.", "Luz"),
+    ("Juan Pérez consulta por dolor. Rosa Díaz Soto lo acompaña.", "Díaz"),
 ])
 def test_otros_formatos(texto, dato):
     assert dato not in ocultar(texto)
@@ -131,3 +132,11 @@ def test_ca4_respaldo():
     final = decidir(texto, {"error": "sin respuesta"})
     assert final["fuente"] == "respaldo" and final["explicacion"].startswith("Respaldo") and final["confianza"] == "baja"
     assert final["propuesta"] == regla_simple(texto)["urgencia"]
+
+
+# Un texto vacío no se envía al modelo y va a revisión humana.
+def test_texto_vacio(tmp_path):
+    cliente = ClienteFalso()
+    procesar([{"derivacion_id": "VACIO", "texto": "   "}], cliente, tmp_path / "modelo.jsonl", pausa=0)
+    assert cliente.enviados == []
+    assert decidir("   ", {})["urgencia"] == "Revisión humana"
