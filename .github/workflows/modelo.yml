@@ -1,0 +1,35 @@
+name: Consultar modelo
+
+on:
+  workflow_dispatch:
+    inputs:
+      archivo:
+        description: CSV con derivacion_id y texto
+        default: entrada/derivaciones_ocultas.csv
+
+permissions:
+  contents: write
+
+concurrency: modelo
+
+jobs:
+  modelo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install google-genai==3.12.0 python-dotenv
+      - run: python correr_modelo.py "$ARCHIVO"
+        env:
+          ARCHIVO: ${{ inputs.archivo }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PYTHONUNBUFFERED: "1"
+      - if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add resultados
+          git commit -m "Respuestas del modelo" || exit 0
+          git pull --rebase -q && git push

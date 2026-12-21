@@ -77,3 +77,11 @@ def test_modelo_sin_respuesta(tmp_path):
     procesar(FILAS[:1], ClienteFalso(falla=True), tmp_path / "modelo.jsonl", pausa=0)
     registro = json.loads((tmp_path / "modelo.jsonl").read_text(encoding="utf-8"))
     assert registro["error"] == "sin respuesta" and "respuesta" not in registro
+
+
+# El archivo publicado en entrada/ está al día con ocultar, y ocultar dos veces no cambia nada.
+def test_entrada_oculta_al_dia():
+    with open(Path(__file__).parent / "entrada/derivaciones_ocultas.csv", encoding="utf-8", newline="") as f:
+        publicados = [r["texto"] for r in csv.DictReader(f)]
+    assert publicados == [ocultar(t) for t in TEXTOS]
+    assert [ocultar(t) for t in publicados] == publicados

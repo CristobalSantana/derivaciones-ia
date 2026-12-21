@@ -34,9 +34,9 @@ def tiene_datos_personales(texto):
     return any(re.search(p, texto) for p, _ in PATRONES[:3]) or bool(re.search(r"\d{9,}", numeros))
 
 
-# Modelo e instrucciones. La guía del desafío se lee desde el paquete de datos.
+# Modelo e instrucciones, con la guía del desafío copiada en entrada/.
 MODELO = "gemini-3.5-flash-lite"
-GUIA = (Path(__file__).parent / "datos/06_derivaciones/guia_urgencia.md").read_text(encoding="utf-8")
+GUIA = (Path(__file__).parent / "entrada/guia_urgencia.md").read_text(encoding="utf-8")
 INSTRUCCIONES = f"""Clasificas derivaciones de atención primaria. Propones especialidad y urgencia; la decisión final la toma una persona.
 Sigue esta guía:
 
