@@ -1,0 +1,121 @@
+derivacion_id,especialidad,urgencia,explicacion,confianza
+DER-001,Cardiología,Regular,Control rutinario de condición estable por antecedentes familiares. «control de rutina por antecedente familiar»,alta
+DER-002,Otra,Regular,Control y evaluación de rinitis alérgica estable sin signos de alarma. «Evaluación de rinitis alérgica estacional; derivar a inmunología»,alta
+DER-003,Salud mental,Regular,"Estrés laboral leve sin riesgo vital «técnicas de manejo, sin ideas de hacerse daño»",alta
+DER-004,Traumatología,Regular,"Control rutinario posoperatorio sin síntomas de alarma «Control posoperatorio de rodilla a los seis meses, sin dolor»",alta
+DER-005,Otra,Regular,Pérdida auditiva progresiva sin signos de alarma inmediatos. «pérdida progresiva de la audición»,alta
+DER-006,Gastroenterología,Urgente,Sangrado digestivo representa riesgo vital y requiere evaluación inmediata. «Vómitos con sangre y dolor abdominal intenso desde anoche»,alta
+DER-007,Gastroenterología,Preferente,Dificultad progresiva para tragar de seis semanas. «Dificultad progresiva para tragar alimentos sólidos desde hace seis semanas»,alta
+DER-008,Cardiología,Regular,Control rutinario de condición estable sin síntomas de alarma. «Control anual de paciente con hipertensión bien controlada»,alta
+DER-009,Dermatología,Regular,"Lesiones cutáneas estables sin síntomas de gravedad ni urgencia. «Verrugas en las manos, sin dolor ni sangrado»",alta
+DER-010,Salud mental,Urgente,Ideas suicidas con plan definido requieren atención urgente. «ideas de quitarse la vida con un plan definido»,alta
+DER-011,Cardiología,Regular,Control preventivo estable sin signos de alarma. «control de rutina por antecedente familiar»,alta
+DER-012,Salud mental,Regular,"Control periódico de condición de salud mental estable. «Control de depresión estable con tratamiento, sin cambios recientes»",alta
+DER-013,Otra,Regular,Solicitud de certificado médico sin síntomas ni patología aguda. «Solicita certificado de aptitud para actividad física»,alta
+DER-014,Dermatología,Regular,"Control de verrugas sin síntomas de alarma «Verrugas en las manos, sin dolor ni sangrado»",alta
+DER-015,Traumatología,Urgente,"Fractura expuesta con sangrado y deformidad. «Fractura expuesta de tibia tras una caída, con sangrado y deformidad visible»",alta
+DER-016,Traumatología,Preferente,Dolor persistente que limita la vida diaria sin mejoría. «Dolor de hombro persistente que limita el trabajo»,alta
+DER-017,Salud mental,Regular,Control de una condición estable. «Control de depresión estable con tratamiento»,alta
+DER-018,Otra,Regular,Control de rinitis alérgica estable sin urgencia. «Evaluación de rinitis alérgica estacional; derivar a inmunología»,alta
+DER-019,Dermatología,Regular,Control de una condición estable. «Control de dermatitis atópica estable con crema»,alta
+DER-020,Otra,Preferente,Dificultad progresiva para tragar requiere evaluación preferente. «dificultad leve para tragar»,alta
+DER-021,Salud mental,Regular,Control de condición estable sin cambios recientes. «Control de depresión estable con tratamiento»,alta
+DER-022,Dermatología,Regular,Control de condición estable sin síntomas de alarma «Acné leve; quiere evaluar tratamiento»,alta
+DER-023,Dermatología,Urgente,"Erupción extensa, fiebre y ampollas en mucosas indican riesgo vital. «Erupción extensa con fiebre alta y ampollas en la boca»",alta
+DER-024,Traumatología,Preferente,Lesión de menisco con bloqueo limitando la actividad diaria «Dolor de rodilla derecha con bloqueo al caminar»,alta
+DER-025,Gastroenterología,Regular,"Control de condición estable sin signos de alarma. «Control de colon irritable estable, sin sangrado»",alta
+DER-026,Cardiología,Urgente,Desmayo con palpitaciones y antecedentes de infarto. «Desmayo súbito esta mañana con palpitaciones intensas»,alta
+DER-027,Gastroenterología,Urgente,Posible sangrado digestivo activo con mareos. «Deposiciones negras y mareos desde hace dos días»,alta
+DER-028,Salud mental,Regular,Control y manejo de estrés laboral leve sin síntomas graves. «Estrés laboral leve; consulta por técnicas de manejo»,alta
+DER-029,Gastroenterología,Regular,"Control de condición estable sin signos de alarma. «Control de colon irritable estable, sin sangrado»",alta
+DER-030,Salud mental,Preferente,Síntomas persistentes que limitan la vida diaria y laboral «Ánimo bajo y poco sueño desde hace tres meses»,alta
+DER-031,Salud mental,Preferente,Crisis de angustia semanales limitantes con agorafobia. «Crisis de angustia cada semana con temor a salir de casa»,alta
+DER-032,Salud mental,Regular,Consulta para manejo de estrés laboral leve sin síntomas graves. «Estrés laboral leve; consulta por técnicas de manejo»,alta
+DER-033,Dermatología,Regular,"Control de dermatitis atópica estable sin brotes recientes. «Control de dermatitis atópica estable con crema, sin brotes recientes»",alta
+DER-034,Gastroenterología,Urgente,Signo de riesgo vital por sangrado digestivo. «Vómitos con sangre y dolor abdominal intenso desde anoche»,alta
+DER-035,Traumatología,Urgente,Fractura expuesta con sangrado y deformidad visible. «Fractura expuesta de tibia tras una caída»,alta
+DER-036,Otra,Preferente,Dificultad progresiva para tragar y crecimiento reciente de bocio. «Bocio que creció en los últimos meses con dificultad leve para tragar»,alta
+DER-037,Traumatología,Preferente,Síntomas persistentes que limitan la vida diaria sin riesgo vital inmediato. «Dolor de rodilla izquierda con bloqueo al caminar»,alta
+DER-038,Otra,Preferente,Pérdida auditiva progresiva que requiere evaluación especializada. «pérdida progresiva de la audición»,alta
+DER-039,Gastroenterología,Urgente,Sangrado digestivo activo con mareos y hemoglobina baja. «Deposiciones negras y mareos desde hace tres días»,alta
+DER-040,Cardiología,Urgente,Dolor torácico opresivo con síntomas vegetativos sugiere posible evento coronario agudo. «dolor torácico opresivo en reposo desde hace 2 horas»,alta
+DER-041,Traumatología,Regular,"Control rutinario posoperatorio sin complicaciones ni síntomas «Control posoperatorio de rodilla a los ocho meses, sin dolor»",alta
+DER-042,Dermatología,Preferente,Psoriasis extensa sin respuesta a tratamiento tópico que afecta funcionalidad. «Psoriasis extensa que no responde al tratamiento tópico»,alta
+DER-043,Cardiología,Urgente,Desmayo con palpitaciones en paciente con infarto previo «Desmayo súbito esta mañana con palpitaciones intensas»,alta
+DER-044,Gastroenterología,Regular,Solicitud de tamizaje preventivo sin síntomas asociados. «Solicita colonoscopía de tamizaje a los 50 años»,alta
+DER-045,Otra,Regular,Control de condición estable y solicitud de tamizaje visual «Consulta por miopía y control de la vista»,alta
+DER-046,Cardiología,Regular,"Control de condición estable sin síntomas de alarma. «Soplo cardíaco nuevo en el control, sin síntomas»",alta
+DER-047,Dermatología,Regular,Control de condición estable sin signos de gravedad. «Acné leve; quiere evaluar tratamiento»,alta
+DER-048,Cardiología,Regular,Control de extrasístoles estables sin síntomas de alarma. «Control por palpitaciones frecuentes desde hace cuatro semanas»,alta
+DER-049,Traumatología,Regular,Dolor lumbar crónico estable sin pérdida de fuerza «Dolor lumbar con irradiación a la pierna hace seis semanas»,alta
+DER-050,Salud mental,Urgente,Ideas suicidas con plan definido requieren atención urgente. «ideas de quitarse la vida con un plan definido»,alta
+DER-051,Gastroenterología,Preferente,Dolor abdominal recurrente y baja de peso sin causa. «baja de peso de 4 kg en tres meses»,alta
+DER-052,Otra,Regular,"Control anual de colesterol elevado asintomático. «Control anual de colesterol elevado, sin síntomas»",alta
+DER-053,Gastroenterología,Preferente,Dificultad progresiva para tragar alimentos durante seis semanas «Dificultad progresiva para tragar alimentos sólidos desde hace seis semanas»,alta
+DER-054,Gastroenterología,Preferente,Dolor abdominal recurrente con baja de peso inexplicable. «baja de peso de 4 kg en dos meses»,alta
+DER-055,Traumatología,Preferente,Dolor persistente que limita la vida diaria sin riesgo vital inmediato. «Dolor lumbar con irradiación a la pierna hace seis semanas»,alta
+DER-056,Otra,Preferente,Dificultad progresiva para tragar requiere evaluación preferente. «dificultad leve para tragar»,alta
+DER-057,Cardiología,Regular,Control preventivo rutinario sin síntomas de alarma «control de rutina por antecedente familiar»,alta
+DER-058,Gastroenterología,Regular,Molestias leves y estables sin síntomas de alarma «Reflujo ocasional que mejora con la dieta»,alta
+DER-059,Cardiología,Regular,Control anual de paciente con hipertensión estable sin síntomas de alarma. «Control anual de paciente con hipertensión bien controlada»,alta
+DER-060,Dermatología,Urgente,Erupción extensa con fiebre y ampollas en mucosas indica urgencia vital. «Erupción extensa con fiebre alta y ampollas en la boca»,alta
+DER-061,Dermatología,Preferente,Lunar con cambios recientes de color y bordes. «Lunar que cambió de color y de bordes»,alta
+DER-062,Traumatología,Regular,Control de condición estable por molestia leve laboral. «Molestia leve de codo por trabajo con computador»,alta
+DER-063,Cardiología,Regular,Control de condición estable sin síntomas de alarma «Control anual de paciente con hipertensión bien controlada»,alta
+DER-064,Otra,Regular,Solicitud de certificado médico sin síntomas ni riesgo. «Solicita certificado de aptitud para actividad física»,alta
+DER-065,Traumatología,Preferente,Dolor persistente que limita la vida diaria sin riesgo inmediato. «Dolor de hombro persistente que limita el trabajo»,alta
+DER-066,Salud mental,Preferente,Crisis de angustia recurrentes con limitación importante para salir. «Crisis de angustia cada semana con temor a salir de casa»,alta
+DER-067,Traumatología,Regular,"Esguince de tobillo estable de dos semanas que muestra mejoría. «Esguince de tobillo hace dos semanas, sin deformidad, camina»",alta
+DER-068,Gastroenterología,Urgente,Signos de sangrado digestivo activo con mareos. «Deposiciones negras y mareos desde hace tres días»,alta
+DER-069,Traumatología,Urgente,Fractura expuesta de tibia requiere evaluación urgente. «Fractura expuesta de tibia tras una caída»,alta
+DER-070,Cardiología,Urgente,Signo de riesgo vital con dolor torácico opresivo «dolor torácico opresivo en reposo desde hace 2 horas»,alta
+DER-071,Salud mental,Preferente,Ánimo bajo prolongado con dificultad para trabajar. «Ánimo bajo y poco sueño desde hace tres meses»,alta
+DER-072,Dermatología,Regular,Control de condición estable sin brotes recientes. «Control de dermatitis atópica estable con crema»,alta
+DER-073,Otra,Regular,Control de rinitis alérgica estable sin síntomas de alarma. «Evaluación de rinitis alérgica estacional; derivar a inmunología»,alta
+DER-074,Traumatología,Regular,Dolor de talón crónico y estable sin signos de alarma. «Dolor de talón al caminar desde hace meses»,alta
+DER-075,Traumatología,Regular,"Esguince de tobillo estable que mejora con indicaciones generales. «Esguince de tobillo hace dos semanas, sin deformidad, camina con apoyo y»",alta
+DER-076,Traumatología,Preferente,Dolor persistente que limita la vida diaria con bloqueo articular. «Dolor de rodilla izquierda con bloqueo al caminar»,alta
+DER-077,Cardiología,Urgente,Dolor torácico opresivo con síntomas asociados sugiere riesgo vital «dolor torácico opresivo en reposo desde hace 2 horas»,alta
+DER-078,Cardiología,Regular,"Control de condición estable sin síntomas de alarma «Soplo cardíaco nuevo en el control, sin síntomas»",alta
+DER-079,Otra,Revisión humana,Revisión: la propuesta no es segura. Pérdida progresiva de audición con mareos y zumbidos. «pérdida progresiva de la audición»,baja
+DER-080,Gastroenterología,Regular,Tamizaje preventivo sin síntomas presentes «Solicita colonoscopía de tamizaje a los 50 años»,alta
+DER-081,Traumatología,Regular,Molestia leve en el codo asociada a actividad laboral sin signos de alarma. «Molestia leve de codo por trabajo con computador»,alta
+DER-082,Cardiología,Urgente,Desmayo súbito con palpitaciones en paciente con infarto previo. «Desmayo súbito esta mañana con palpitaciones intensas»,alta
+DER-083,Traumatología,Regular,"Control posoperatorio estable y sin síntomas. «Control posoperatorio de rodilla a los ocho meses, sin dolor»",alta
+DER-084,Traumatología,Urgente,Signos de daño grave con compromiso de esfínteres. «pérdida de fuerza en ambas piernas y dificultad para controlar la orina»,alta
+DER-085,Salud mental,Preferente,Crisis de angustia semanales con agorafobia limitan la vida diaria. «Crisis de angustia cada semana con temor a salir de casa»,alta
+DER-086,Gastroenterología,Urgente,Signo de riesgo vital por sangrado digestivo. «Vómitos con sangre y dolor abdominal intenso desde anoche»,alta
+DER-087,Gastroenterología,Preferente,Dolor abdominal y baja de peso significativa sin causa aparente. «Dolor abdominal recurrente y baja de peso de 4 kg»,alta
+DER-088,Dermatología,Preferente,Psoriasis extensa que no mejora con tratamiento y afecta trabajo. «Psoriasis extensa que no responde al tratamiento tópico»,alta
+DER-089,Traumatología,Urgente,Pérdida de fuerza y compromiso de esfínteres indica urgencia neurológica. «pérdida de fuerza en ambas piernas y dificultad para controlar la orina»,alta
+DER-090,Dermatología,Preferente,Lunar que cambia requiere evaluación por posible lesión dermatológica. «Lunar que cambió de color y de bordes»,alta
+DER-091,Cardiología,Regular,"Control de condición estable sin síntomas de alarma «Soplo cardíaco nuevo en el control, sin síntomas»",alta
+DER-092,Cardiología,Preferente,"Hipertensión arterial sin control a pesar de tratamiento farmacológico dual «Hipertensión que no baja con dos fármacos, con cifras de 170/100»",alta
+DER-093,Traumatología,Regular,Control de condición estable sin síntomas de alarma. «Dolor de talón al caminar desde hace meses»,alta
+DER-094,Dermatología,Regular,"Control de verrugas sin signos de alarma. «Verrugas en las manos, sin dolor ni sangrado»",alta
+DER-095,Salud mental,Urgente,Ideas suicidas con plan definido requieren atención urgente. «ideas de quitarse la vida con un plan definido»,alta
+DER-096,Traumatología,Preferente,Dolor persistente que limita la vida diaria sin riesgo vital «Dolor lumbar con irradiación a la pierna hace cinco semanas»,alta
+DER-097,Traumatología,Regular,Molestia leve de codo sin signos de alarma. «Molestia leve de codo por trabajo con computador»,alta
+DER-098,Traumatología,Urgente,Pérdida de fuerza con compromiso de esfínteres. «pérdida de fuerza en ambas piernas y dificultad para controlar la orina»,alta
+DER-099,Gastroenterología,Regular,Reflujo ocasional y estable sin síntomas de alarma. «Reflujo ocasional que mejora con la dieta»,alta
+DER-100,Cardiología,Preferente,Palpitaciones frecuentes persistentes sin desmayos «Control por palpitaciones frecuentes desde hace tres semanas»,alta
+DER-101,Traumatología,Regular,Dolor crónico de talón para evaluación de plantillas «Dolor de talón al caminar desde hace meses»,alta
+DER-102,Otra,Regular,"Control anual de colesterol elevado sin síntomas «Control anual de colesterol elevado, sin síntomas»",alta
+DER-103,Salud mental,Preferente,Síntomas limitan la vida diaria sin riesgo vital inmediato. «Ánimo bajo y poco sueño desde hace dos meses»,alta
+DER-104,Dermatología,Preferente,Psoriasis extensa que no responde a tratamiento y afecta trabajo. «Psoriasis extensa que no responde al tratamiento tópico y afecta»,alta
+DER-105,Cardiología,Preferente,Hipertensión sin control a pesar de tratamiento farmacológico dual. «Hipertensión que no baja con dos fármacos»,alta
+DER-106,Otra,Regular,Solicitud de certificado médico sin síntomas ni riesgo. «Solicita certificado de aptitud para actividad física»,alta
+DER-107,Traumatología,Preferente,Dolor persistente que limita la vida diaria sin mejoría. «Dolor de hombro persistente que limita el trabajo»,alta
+DER-108,Dermatología,Regular,Consulta por acné leve para evaluar tratamiento dermatológico. «Acné leve; quiere evaluar tratamiento»,alta
+DER-109,Dermatología,Preferente,Lunar que cambia rápidamente de aspecto en los últimos meses. «Lunar que cambió de color y de bordes»,alta
+DER-110,Gastroenterología,Preferente,Dificultad progresiva para tragar de seis semanas de evolución «Dificultad progresiva para tragar alimentos sólidos desde hace seis semanas»,alta
+DER-111,Otra,Regular,Control de condición estable y agudeza visual. «Consulta por miopía y control de la vista»,alta
+DER-112,Otra,Regular,"Control anual estable de colesterol elevado sin síntomas «Control anual de colesterol elevado, sin síntomas»",alta
+DER-113,Gastroenterología,Regular,"Tamizaje preventivo en paciente asintomático. «colonoscopía de tamizaje a los 50 años, sin síntomas»",alta
+DER-114,Otra,Regular,Control de condición estable y examen visual de rutina «Consulta por miopía y control de la vista»,alta
+DER-115,Cardiología,Regular,Control de palpitaciones estables sin signos de alarma «Control por palpitaciones frecuentes desde hace cuatro semanas»,alta
+DER-116,Gastroenterología,Regular,"Molestias leves sin síntomas de alarma, condición estable. «Reflujo ocasional que mejora con la dieta»",alta
+DER-117,Gastroenterología,Regular,"Control de una condición estable sin síntomas de alarma. «Control de colon irritable estable, sin sangrado»",alta
+DER-118,Dermatología,Urgente,"Signo de riesgo vital con erupción extensa, fiebre y ampollas. «Erupción extensa con fiebre alta y ampollas en la boca»",alta
+DER-119,Traumatología,Regular,"Control de esguince de tobillo en evolución favorable. «Esguince de tobillo hace dos semanas, sin deformidad»",alta
+DER-120,Cardiología,Preferente,Hipertensión sin control adecuado a pesar del tratamiento farmacológico. «Hipertensión que no baja con dos fármacos»,alta

@@ -94,7 +94,7 @@ def consultar_con_reintentos(texto, cliente, pausa):
 # si la primera consulta falla, se detiene para no gastar la cuota.
 def procesar(filas, cliente, ruta, pausa=6.5):
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    previos = [json.loads(linea) for linea in ruta.open(encoding="utf-8")] if ruta.exists() else []
+    previos = [json.loads(linea) for linea in ruta.open(encoding="utf-8") if linea.strip()] if ruta.exists() else []
     hechos = {r["id"] for r in previos if "respuesta" in r and r["version"] == VERSION}
     exitos = 0
     for fila in filas:
