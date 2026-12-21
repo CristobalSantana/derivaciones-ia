@@ -2,27 +2,46 @@
 
 Problema 6 del desafío técnico de Talento UC CHRISTUS. Datos 100 % ficticios.
 
-El componente lee derivaciones de atención primaria, propone especialidad y urgencia con una explicación breve, y manda a revisión humana lo dudoso o con señales de alarma. Propone; la decisión la toma una persona.
+El componente lee derivaciones de atención primaria, propone especialidad y urgencia con una explicación breve, y manda a revisión humana lo incierto o con señales de alarma. El modelo propone, pero la decisión la toma una persona.
 
 ## Cómo ejecutar
-1. Descomprime el paquete del desafío en `datos/` (queda `datos/06_derivaciones/`). No se sube al repositorio.
+Obtén el código de una de estas dos formas y abre una terminal en la carpeta `derivaciones-ia/`:
+- **ZIP:** descomprime `derivaciones-ia.zip`.
+- **Repositorio:** `git clone https://github.com/CristobalSantana/derivaciones-ia.git`
+
+Después:
+1. Descomprime el paquete de datos del desafío en `datos/` (queda `datos/06_derivaciones/`). No viene incluido.
 2. `python -m pip install -r requirements.txt`
 3. `python -m pytest test_componente.py` (29 pruebas).
 4. Abre `01_analisis_datos.ipynb`, `02_evaluacion.ipynb` y `03_set_propio.ipynb`. Las evaluaciones leen las respuestas guardadas en `resultados/modelo.jsonl` y no necesitan API key; la 02 genera `salida.csv`.
 
-Para volver a consultar el modelo, guarda la key en un archivo `.env` (`GEMINI_API_KEY=...`) y corre `python correr_modelo.py entrada/derivaciones_ocultas.csv`. En GitHub, guárdala como secreto `GEMINI_API_KEY` y corre **Actions → Consultar modelo**.
+### Volver a consultar el modelo (opcional)
+Se necesita una API key de Gemini, que se obtiene gratis en https://aistudio.google.com/apikey. Hay dos formas de usarla:
+- **En tu computador:** guarda la key en un archivo `.env` en la raíz del repositorio, con la línea `GEMINI_API_KEY=tu_key`. Después corre `python correr_modelo.py entrada/derivaciones_ocultas.csv` y `python correr_modelo.py entrada/set_propio.csv`.
+- **En GitHub, en tu propia copia del repositorio (fork):**
+  1. En Settings → Secrets and variables → Actions → New repository secret, crea el secreto `GEMINI_API_KEY` con la key.
+  2. En Actions → Consultar modelo → Run workflow, escribe el archivo que quieres consultar (los mismos dos de arriba). El resultado se guarda solo en el repositorio.
+
+El script solo consulta lo que falta: si alguna consulta falla, repite el comando. Para empezar de cero, borra antes `resultados/modelo.jsonl`.
 
 ## Cómo funciona
-1. **Ocultar datos personales** (`ocultar`). RUT, teléfonos, correos y nombres se reemplazan por marcas como `[RUT]`. Si después queda algo con forma de dato personal, el texto no se envía al modelo.
-2. **Modelo** (`consultar_modelo`). Gemini 3.5 Flash-Lite recibe el texto oculto y la guía de urgencia, y responde con un formato fijo: especialidad (lista cerrada), urgencia (Urgente, Preferente o Regular), una cita copiada del texto, el motivo y si tiene dudas.
-3. **Red de seguridad** (`red_de_seguridad`). Busca los signos de alarma de la guía y sus sinónimos, sin contar los negados («sin desmayos»). Solo puede subir la precaución.
+Todas las funciones de esta sección están en `componente.py`.
+
+1. **Ocultar datos personales** (`ocultar`). RUT, teléfonos, correos y nombres se reemplazan por marcas como `[RUT]`. Como segunda capa de privacidad, en caso de que algún dato no se haya ocultado, se creó la función `tiene_datos_personales`: si encuentra algo con forma de RUT, correo o teléfono, el texto no se envía al modelo.
+2. **Modelo** (`consultar_modelo`). Gemini 3.5 Flash-Lite recibe la guía de urgencia y la descripción de la derivación, ya sin datos personales. La descripción va completa, incluidas las frases administrativas: el modelo identifica la parte clínica. Responde con un formato fijo:
+   - **Especialidad:** Cardiología, Traumatología, Dermatología, Gastroenterología, Salud mental u Otra.
+   - **Urgencia:** Urgente, Preferente o Regular.
+   - **Cita:** el fragmento del texto que justifica la urgencia.
+   - **Motivo:** una explicación breve.
+   - **Duda:** si la urgencia no está clara.
+3. **Red de seguridad** (`red_de_seguridad`). Identifica palabras que hacen referencia a los signos de alarma de la guía y a sus sinónimos, sin contar los negados («sin desmayos»). Si encuentra una y el modelo no propuso Urgente, el caso va a revisión humana. Nunca baja la urgencia que propuso el modelo.
 4. **Decisión** (`decidir`):
    - Si el modelo dice Urgente, queda Urgente.
    - Si dice otra cosa y hay una señal de alarma, va a revisión humana.
    - Si duda o su cita no está en el texto, va a revisión humana.
    - Si no, queda lo que propone el modelo.
    - Si el modelo no responde, se usa la regla simple marcada como «Respaldo», con confianza baja: solo se acepta si dice Urgente; lo demás va a revisión humana.
-   - Un texto vacío no se envía al modelo y va a revisión humana.
+   - Los textos vacíos no se envían al modelo y van a revisión humana.
 5. **Explicación**. Hasta 30 palabras, con una cita literal del texto entre «».
 
 ## Decisiones
