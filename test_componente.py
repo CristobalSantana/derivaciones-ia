@@ -72,10 +72,12 @@ def test_ca2_lo_enviado_al_modelo(tmp_path):
     assert not any(tiene_datos_personales(t) for t in cliente.enviados)
 
 
-# Si el modelo no responde, queda el error registrado y sin respuesta.
+# Si el modelo no responde desde la primera consulta, queda el error registrado y se detiene.
 def test_modelo_sin_respuesta(tmp_path):
-    procesar(FILAS[:1], ClienteFalso(falla=True), tmp_path / "modelo.jsonl", pausa=0)
-    registro = json.loads((tmp_path / "modelo.jsonl").read_text(encoding="utf-8"))
+    procesar(FILAS[:3], ClienteFalso(falla=True), tmp_path / "modelo.jsonl", pausa=0)
+    registros = (tmp_path / "modelo.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(registros) == 1
+    registro = json.loads(registros[0])
     assert registro["error"] == "sin respuesta" and "respuesta" not in registro
 
 

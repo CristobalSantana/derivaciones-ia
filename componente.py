@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import re
 import time
 from pathlib import Path
@@ -76,24 +77,26 @@ def consultar_modelo(texto, cliente):
     }
 
 
-# Reintenta si el servicio pide esperar (error 429).
+# Reintenta si el servicio pide esperar (error 429). La key nunca queda en el mensaje de error.
 def consultar_con_reintentos(texto, cliente, pausa):
     for _ in range(3):
         try:
             return consultar_modelo(texto, cliente)
         except Exception as e:
-            error = str(e)[:300]
+            error = str(e)[:300].replace(os.environ.get("GEMINI_API_KEY") or "[KEY]", "[KEY]")
             if "429" not in error:
                 break
             time.sleep(10 * pausa)
     return {"error": error}
 
 
-# Consulta cada derivación una vez y guarda lo enviado y lo respondido. Si se corta, retoma donde quedó.
+# Consulta cada derivación una vez y guarda lo enviado y lo respondido. Si se corta, retoma donde quedó;
+# si la primera consulta falla, se detiene para no gastar la cuota.
 def procesar(filas, cliente, ruta, pausa=6.5):
     ruta.parent.mkdir(parents=True, exist_ok=True)
     previos = [json.loads(linea) for linea in ruta.open(encoding="utf-8")] if ruta.exists() else []
     hechos = {r["id"] for r in previos if "respuesta" in r and r["version"] == VERSION}
+    exitos = 0
     for fila in filas:
         if fila["derivacion_id"] in hechos:
             continue
@@ -109,4 +112,8 @@ def procesar(filas, cliente, ruta, pausa=6.5):
         with ruta.open("a", encoding="utf-8") as f:
             f.write(json.dumps(registro, ensure_ascii=False) + "\n")
         print(registro["id"], registro.get("respuesta", {}).get("urgencia") or registro["error"])
+        exitos += "respuesta" in registro
+        if not exitos and "enviado" in registro:
+            print("La primera consulta falló: revisa el error antes de seguir.")
+            return
         time.sleep(pausa)
