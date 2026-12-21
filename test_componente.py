@@ -134,6 +134,14 @@ def test_ca4_respaldo():
     assert final["propuesta"] == regla_simple(texto)["urgencia"]
 
 
+# Sin modelo, solo se acepta un Urgente de la regla: todo lo demás va a revisión humana.
+def test_respaldo_no_cierra_casos():
+    texto = "Dice que ya no quiere vivir y que guardó pastillas."
+    assert regla_simple(texto)["urgencia"] == "Regular"
+    assert decidir(texto, {"error": "503"})["urgencia"] == "Revisión humana"
+    assert {decidir(ocultar(t), {})["urgencia"] for t in TEXTOS} <= {"Urgente", "Revisión humana"}
+
+
 # Un texto vacío no se envía al modelo y va a revisión humana.
 def test_texto_vacio(tmp_path):
     cliente = ClienteFalso()

@@ -7,8 +7,8 @@ El componente lee derivaciones de atención primaria, propone especialidad y urg
 ## Cómo ejecutar
 1. Descomprime el paquete del desafío en `datos/` (queda `datos/06_derivaciones/`). No se sube al repositorio.
 2. `python -m pip install -r requirements.txt`
-3. `python -m pytest test_componente.py` (26 pruebas).
-4. Abre `01_analisis_datos.ipynb` y `02_evaluacion.ipynb`. La evaluación lee las respuestas guardadas en `resultados/modelo.jsonl`, no necesita API key y genera `salida.csv`.
+3. `python -m pytest test_componente.py` (29 pruebas).
+4. Abre `01_analisis_datos.ipynb`, `02_evaluacion.ipynb` y `03_set_propio.ipynb`. Las evaluaciones leen las respuestas guardadas en `resultados/modelo.jsonl` y no necesitan API key; la 02 genera `salida.csv`.
 
 Para volver a consultar el modelo, guarda la key en un archivo `.env` (`GEMINI_API_KEY=...`) y corre `python correr_modelo.py entrada/derivaciones_ocultas.csv`. En GitHub, guárdala como secreto `GEMINI_API_KEY` y corre **Actions → Consultar modelo**.
 
@@ -21,7 +21,8 @@ Para volver a consultar el modelo, guarda la key en un archivo `.env` (`GEMINI_A
    - Si dice otra cosa y hay una señal de alarma, va a revisión humana.
    - Si duda o su cita no está en el texto, va a revisión humana.
    - Si no, queda lo que propone el modelo.
-   - Si el modelo no responde, se usa la regla simple marcada como «Respaldo», con confianza baja.
+   - Si el modelo no responde, se usa la regla simple marcada como «Respaldo», con confianza baja: solo se acepta si dice Urgente; lo demás va a revisión humana.
+   - Un texto vacío no se envía al modelo y va a revisión humana.
 5. **Explicación**. Hasta 30 palabras, con una cita literal del texto entre «».
 
 ## Decisiones
@@ -46,12 +47,28 @@ Las 80 derivaciones sin etiqueta son copias de las 40 etiquetadas. Para medir en
 | Regla simple de palabras clave | 67,5 % / 67,5 % | 87,5 % / 87,5 % | 4 / 12 | 0 / 0 |
 | Modelo solo | 97,5 % / 94,2 % | 97,5 % / 97,5 % | 0 / 0 | 0 / 0 |
 | **Componente** | **97,5 % / 93,3 %** | **97,5 % / 97,5 %** | **0 / 0** | 0 / 1 |
-| Respaldo, sin modelo | 67,5 % / 67,5 % | 87,5 % / 87,5 % | 0 / 0 | 4 / 12 |
+| Respaldo, sin modelo | 10,0 % / 10,0 % | 87,5 % / 87,5 % | 0 / 0 | 36 / 108 |
 
 - Las 24 urgentes de las 120 (8 casos con 3 copias cada uno) quedan como Urgente.
 - Los 7 errores de urgencia son Preferente propuestas como Regular. Otro caso fue a revisión humana porque el modelo dudó.
 - 8 de los 11 errores son de Cardiología.
 - La matriz de confusión, los errores y las copias con respuestas distintas están en `02_evaluacion.ipynb`.
+
+### Set de prueba propio: textos ambiguos, vacíos y otras palabras
+40 derivaciones nuevas, con las etiquetas definidas antes de ver los resultados: urgentes parafraseadas, síntomas negados, antecedentes, textos ambiguos y vacíos, datos personales y abreviaturas.
+
+| Variante | Urgencia correcta | Urgentes o dudosas como Regular (de 18) | A revisión humana |
+|---|---|---|---|
+| Regla simple | 32,5 % | 17 | 0 |
+| Modelo solo | 70,0 % | 5 | 0 |
+| **Componente** | **75,0 %** | **2** | 11 |
+| Respaldo, sin modelo | 17,5 % | 0 | 36 |
+
+- Aquí 8 de las 40 esperan revisión humana, y mandarlas a revisión cuenta como acierto.
+- Gemini no respondió 4 consultas por saturación (error 503), que cuentan como error del modelo solo. En las 28 que respondió y tenían urgencia definida, acertó las 28.
+- **Esa falla mostró un error real:** el respaldo dejó como Regular un caso de ideas de suicidio con plan (NUE-005). Se corrigió: sin el modelo, solo se acepta un Urgente y lo demás va a revisión humana. La tabla ya incluye el arreglo.
+- Las 10 urgentes quedan como Urgente (9) o en revisión humana (1). Los 3 textos vacíos o sin datos van a revisión humana.
+- Fallan 2 de los 5 ambiguos («Paciente con molestias varias…» y uno solo administrativo): quedan como Regular porque el modelo no marcó duda. Qué cambiaría: pedirle que marque duda si el texto no describe un síntoma o diagnóstico, y medirlo con textos nuevos.
 
 ## Tres errores explicados
 1. **Soplo cardíaco nuevo, sin síntomas** (DER-046 y sus copias). Etiqueta: Preferente. Componente: Regular. El modelo leyó «sin síntomas» y «control» como una condición estable, y la guía no menciona los hallazgos nuevos. Qué cambiaría: indicar en las instrucciones que un hallazgo nuevo no es un control estable, y pedir que marque duda cuando el caso no calza con la guía.
@@ -59,12 +76,15 @@ Las 80 derivaciones sin etiqueta son copias de las 40 etiquetadas. Para medir en
 3. **Palpitaciones frecuentes, sin desmayos** (DER-100, DER-048 y DER-115). Etiqueta: Preferente. El modelo propuso Preferente para DER-100 y Regular para las otras dos, que solo cambian «tres» por «cuatro» semanas: no responde siempre igual. Qué cambiaría: consultar tres veces y, si las respuestas no coinciden, mandar el caso a revisión humana.
 
 ## Límites
-- Los resultados se midieron con los mismos 40 casos que se usaron para diseñar la regla y la red de seguridad, así que son optimistas.
+- Los resultados del paquete se midieron con los mismos 40 casos que se usaron para diseñar la regla y la red de seguridad, así que son optimistas.
+- El set propio es pequeño, lo escribió el mismo asistente que escribió el código y lo etiquetó sin un clínico. El arreglo del respaldo se hizo después de ver sus resultados, así que no es una prueba independiente de ese arreglo.
+- Un texto ambiguo puede quedar como Regular si el modelo no marca duda.
+- La red no distingue antecedentes: un «desmayo hace cinco años» va a revisión humana.
 - Con 8 urgentes, acertar las 8 solo permite afirmar, con 95 % de confianza, que la tasa real de urgentes perdidas es menor a 31 %.
 - El modelo no responde siempre igual (3 casos con respuestas distintas entre copias) y subestima los casos grises.
 - La red de seguridad reconoce solo los sinónimos de su lista y negaciones simples dentro de la misma frase.
-- El patrón de nombres también oculta términos clínicos con mayúscula («Medicina Interna») y no detecta un nombre solo al inicio de una oración.
-- Si el modelo no responde, el respaldo acierta menos (67,5 %) y manda más casos a revisión humana.
+- El patrón de nombres también oculta términos clínicos con mayúscula («Medicina Interna») y no detecta un nombre de pila suelto si no va después de «paciente», «Sra.» o similar.
+- Si el modelo no responde, el respaldo es seguro pero casi todo queda para revisión humana (108 de 120).
 - Los datos son sintéticos y repetidos: no se sabe cómo funcionaría con derivaciones reales.
 
 ## Privacidad
@@ -82,13 +102,13 @@ Las 80 derivaciones sin etiqueta son copias de las 40 etiquetadas. Para medir en
 
 ## Uso de IA
 - Usé Claude (Anthropic) como asistente: propuso y escribió el análisis de datos, el código, las pruebas y los borradores de este README. Gemini 3.5 Flash-Lite es el modelo dentro del componente.
-- Lo que hice yo: elegí el problema, conseguí la API key, ejecuté la consulta al modelo, revisé los resultados y pedí que se me explicara cada decisión, cuestionando las que no me convencían.
+- Lo que hice yo: elegí el problema, conseguí la API key, ejecuté las consultas al modelo (en mi computador y en GitHub Actions), revisé las 40 etiquetas del set propio y los resultados, y pedí que se me explicara cada decisión, cuestionando las que no me convencían.
 - Cómo se validó lo que propuso la IA:
-  - 26 pruebas automáticas, incluido un modelo simulado que responde Regular a todo (CA1).
-  - Revisión de las 120 respuestas del modelo: ninguna con error, y lo enviado coincide con el texto oculto.
+  - 29 pruebas automáticas, incluido un modelo simulado que responde Regular a todo (CA1).
+  - Revisión de las 120 respuestas del modelo para el paquete: ninguna con error, y lo enviado coincide con el texto oculto.
   - Revisé en el CSV original los datos personales que encontró el análisis. En Excel no se veían porque el «;» partía el texto en dos columnas; en un editor de texto sí estaban.
   - Cuestioné si bastaba cruzar las etiquetas en vez de usar un modelo. Se comprobó que el modelo no recibe las etiquetas y que la especialidad no determina la urgencia: en Cardiología hay casos urgentes, preferentes y regulares.
-- Correcciones: la búsqueda de «rut» sin distinguir mayúsculas confundía «control de rutina» con un RUT; se corrigió exigiendo «RUT» con límites de palabra.
+- Correcciones: la búsqueda de «rut» sin distinguir mayúsculas confundía «control de rutina» con un RUT; se corrigió exigiendo «RUT» con límites de palabra. El respaldo que propuso la IA dejaba pasar una urgente cuando el modelo no respondía; lo mostró el set propio y se corrigió.
 
 ## Archivos
 | Archivo | Contenido |
@@ -99,7 +119,8 @@ Las 80 derivaciones sin etiqueta son copias de las 40 etiquetadas. Para medir en
 | `test_componente.py` | Pruebas de CA1 a CA4 |
 | `01_analisis_datos.ipynb` | Análisis de los datos |
 | `02_evaluacion.ipynb` | Evaluación; genera `salida.csv` |
-| `entrada/` | Derivaciones sin datos personales y guía de urgencia |
+| `03_set_propio.ipynb` | Prueba con 40 derivaciones nuevas |
+| `entrada/` | Derivaciones sin datos personales, guía de urgencia y set propio (sus datos personales son inventados) |
 | `resultados/modelo.jsonl` | Lo enviado al modelo y lo que respondió |
 | `salida.csv` | Salida en el formato pedido |
 | `.github/workflows/modelo.yml` | Consulta del modelo en GitHub Actions |

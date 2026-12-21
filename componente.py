@@ -78,14 +78,14 @@ def consultar_modelo(texto, cliente):
     }
 
 
-# Reintenta si el servicio pide esperar (error 429). La key nunca queda en el mensaje de error.
+# Reintenta si el servicio pide esperar (429) o está saturado (503). La key nunca queda en el mensaje de error.
 def consultar_con_reintentos(texto, cliente, pausa):
     for _ in range(3):
         try:
             return consultar_modelo(texto, cliente)
         except Exception as e:
             error = str(e)[:300].replace(os.environ.get("GEMINI_API_KEY") or "[KEY]", "[KEY]")
-            if "429" not in error:
+            if not re.search("429|503", error):
                 break
             time.sleep(10 * pausa)
     return {"error": error}
@@ -202,7 +202,7 @@ def decidir(texto, registro):
     elif alarma:
         urgencia, confianza, prefijo = "Revisión humana", "baja", f"Revisión: se propuso {p['urgencia']}, pero hay señal de alarma:"
         cita, motivo = alarma, ""
-    elif p["duda"] or not cita:
+    elif p["duda"] or not cita or respaldo:
         urgencia, confianza, prefijo = "Revisión humana", "baja", "Revisión: la propuesta no es segura."
     else:
         urgencia, confianza, prefijo = p["urgencia"], "alta", ""
