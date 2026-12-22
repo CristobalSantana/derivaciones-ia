@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 from google.genai import types
 
-from componente import decidir, ocultar, procesar, red_de_seguridad, regla_simple, tiene_datos_personales
+from componente import decidir, detectar_alarma, ocultar, procesar, regla_simple, tiene_datos_personales
 
 
 # Lee un CSV como lista de filas.
@@ -91,7 +91,7 @@ def test_entrada_oculta_al_dia():
     assert publicados == OCULTOS == {i: ocultar(t) for i, t in OCULTOS.items()}
 
 
-# La red de seguridad respeta las negaciones, pero no las extiende fuera de su tramo de frase.
+# El detector de señales de alarma respeta las negaciones, pero no las extiende fuera de su tramo de frase.
 @pytest.mark.parametrize("texto, alarma", [
     ("Dolor abdominal sin fiebre y con vómitos con sangre.", True),
     ("Sin desmayos ni dolor de pecho.", False),
@@ -101,8 +101,8 @@ def test_entrada_oculta_al_dia():
     ("Lumbago de un mes, sin pérdida de fuerza ni de control de esfínteres.", False),
     ("Heces negras desde ayer.", True),
 ])
-def test_red_de_seguridad(texto, alarma):
-    assert bool(red_de_seguridad(texto)) == alarma
+def test_detectar_alarma(texto, alarma):
+    assert bool(detectar_alarma(texto)) == alarma
 
 
 # CA1: aunque el modelo proponga Regular para todo, ninguna Urgente etiquetada termina como Regular.

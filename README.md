@@ -34,7 +34,7 @@ Todas las funciones de esta sección están en `componente.py`.
    - **Cita:** el fragmento del texto que justifica la urgencia.
    - **Motivo:** una explicación breve.
    - **Duda:** si la urgencia no está clara.
-3. **Red de seguridad** (`red_de_seguridad`). Identifica palabras que hacen referencia a los signos de alarma de la guía y a sus sinónimos, sin contar los negados («sin desmayos»). Si encuentra una y el modelo no propuso Urgente, el caso va a revisión humana. Nunca baja la urgencia que propuso el modelo.
+3. **Detector de señales de alarma** (`detectar_alarma`). Identifica palabras que hacen referencia a los signos de alarma de la guía y a sus sinónimos, sin contar los negados («sin desmayos»). Si encuentra una y el modelo no propuso Urgente, el caso va a revisión humana. Nunca baja la urgencia que propuso el modelo.
 4. **Decisión** (`decidir`):
    - Si el modelo dice Urgente, queda Urgente.
    - Si dice otra cosa y hay una señal de alarma, va a revisión humana.
@@ -47,30 +47,43 @@ Todas las funciones de esta sección están en `componente.py`.
 ## Decisiones
 - **Un modelo de lenguaje con la guía como instrucciones, no un clasificador entrenado.** Hay 40 derivaciones etiquetadas, y el dataset completo son esos 40 casos repetidos 3 veces una vez que se limpia el texto en el análisis (`01_analisis_datos.ipynb`); en 9 casos cambia un número o un lado del cuerpo entre copias. El objetivo no es entrenar un modelo, sino usar uno ya entrenado por medio de un prompt para clasificar.
 - **Sin ejemplos del dataset en las instrucciones.** Cada caso tiene copias en la evaluación; mostrarle ejemplos sería darle las respuestas.
-- **El modelo propone y reglas fijas resguardan.** La red de seguridad no depende del modelo: en el dataset, ninguna Urgente quedaría como Regular aunque el modelo respondiera Regular a todo. Con otras palabras protege menos (ver Límites).
-- **Formato fijo de respuesta.** En cada consulta se le entrega a la API de Gemini, el modelo de lenguaje, un formato estricto: qué campos debe devolver y qué valores acepta cada uno. Por ejemplo, la urgencia solo puede ser Urgente, Preferente o Regular. Después, el componente revisa la respuesta: si no cumple el formato, la descarta y usa el respaldo.
+- **El modelo propone y reglas fijas resguardan.** El detector de señales de alarma no depende del modelo: en el dataset, ninguna Urgente quedaría como Regular aunque el modelo respondiera Regular a todo. Con otras palabras protege menos (ver Límites).
+- **Formato fijo de respuesta.** En cada consulta se le entrega a la API del LLM de Gemini un formato estricto: qué campos debe devolver y qué valores acepta cada uno. Por ejemplo, la urgencia solo puede ser Urgente, Preferente o Regular. Después, el componente revisa la respuesta: si no cumple el formato, la descarta y usa el respaldo.
 - **Respuestas guardadas.** Cada consulta queda en `resultados/modelo.jsonl` con lo enviado y lo respondido: la evaluación se repite igual sin volver a consultar, y lo enviado se puede auditar.
 - **Temperatura por defecto.** Google recomienda no bajarla en los modelos Gemini 3. El costo es que el modelo no responde siempre igual (ver Límites).
-- **Regla simple solo con las palabras de la guía**, para que la comparación sea honesta. Los sinónimos están en la red de seguridad.
+- **Regla simple solo con las palabras de la guía**, para que la comparación sea honesta. Los sinónimos están en el detector de señales de alarma.
 - **Ante la duda, se oculta.** Si existe alguna duda de si una palabra es un nombre, se prefiere ocultar de más en vez de no hacerlo. Por ejemplo, «Medicina Interna» también se oculta, porque tiene la forma de un nombre y apellido.
 - **No se usan `edad_rango` ni `senal_de_alarma`.** La edad no calza con el texto: 6 derivaciones del rango 0-17 dicen «trabaja en jornada completa». `senal_de_alarma` es parte de las etiquetas, y usarla sería darle la respuesta al modelo.
 - **Descartados:** un modelo local (había que instalarlo y descargarlo), GitHub Models (retirado en julio de 2026) y Gemini 3.8 Flash (la cuota gratuita reportada, de unas 20 consultas al día, no alcanzaba para el plazo).
 
-## Resultados
-**Métrica principal:** proporción de derivaciones con la urgencia correcta sin pasar por revisión humana, con una condición que no se negocia: ninguna Urgente puede quedar como Regular (CA1). La revisión humana es un resultado seguro pero cuesta tiempo, así que no cuenta como acierto; de lo contrario, mandar todo a revisión mejoraría el puntaje.
+## Pruebas automáticas
+`test_componente.py` tiene 29 pruebas que comprueban que el código hace lo que dice este README. No necesitan API key: Gemini se reemplaza por un modelo simulado.
 
-Las 80 derivaciones sin etiqueta son copias de las 40 etiquetadas. Para medir en las 120, cada copia hereda la etiqueta de su caso.
+| Qué comprueban | Pruebas |
+|---|---|
+| Los datos personales se ocultan en distintos formatos, y al modelo solo llega texto sin ellos (CA2) | 15 |
+| El detector reconoce alarmas y negaciones, y ninguna Urgente del dataset queda como Regular aunque el modelo responda Regular a todo (CA1) | 8 |
+| Si el modelo no responde, entra el respaldo y lo que no es Urgente va a revisión humana (CA4) | 3 |
+| La explicación tiene hasta 30 palabras y una cita literal del texto (CA3) | 2 |
+| Un texto vacío no se envía al modelo y va a revisión humana | 1 |
+
+## Resultados
+**Métrica principal:** proporción de derivaciones con la urgencia correcta sin pasar por revisión humana, con una condición: ninguna Urgente puede quedar como Regular (CA1). La revisión humana es un resultado seguro pero cuesta tiempo, así que no cuenta como acierto; de lo contrario, mandar todo a revisión mejoraría el puntaje.
+
+**Cómo se midió:** el dataset tiene 40 casos y cada uno aparece en 3 derivaciones: una con etiqueta y dos sin ella. Como las tres describen lo mismo, a las dos sin etiqueta se les asignó la de su caso. Por eso cada celda de la tabla tiene dos números: el de las **40** con etiqueta oficial y el de las **120** completas.
 
 | Variante | Urgencia correcta (40 / 120) | Especialidad correcta (40 / 120) | Urgentes como Regular (40 / 120) | A revisión humana (40 / 120) |
 |---|---|---|---|---|
-| Regla simple de palabras clave | 67,5 % / 67,5 % | 87,5 % / 87,5 % | 4 / 12 | 0 / 0 |
-| Modelo solo | 97,5 % / 94,2 % | 97,5 % / 97,5 % | 0 / 0 | 0 / 0 |
-| **Componente** | **97,5 % / 93,3 %** | **97,5 % / 97,5 %** | **0 / 0** | 0 / 1 |
-| Respaldo, sin modelo | 10,0 % / 10,0 % | 87,5 % / 87,5 % | 0 / 0 | 36 / 108 |
+| Regla simple: palabras clave, sin IA | 67,5 % / 67,5 % | 87,5 % / 87,5 % | 4 / 12 | 0 / 0 |
+| Modelo solo: la respuesta de Gemini | 97,5 % / 94,2 % | 97,5 % / 97,5 % | 0 / 0 | 0 / 0 |
+| **Componente: modelo, detector y reglas de decisión** | **97,5 % / 93,3 %** | **97,5 % / 97,5 %** | **0 / 0** | 0 / 1 |
+| Respaldo: si Gemini no responde | 10,0 % / 10,0 % | 87,5 % / 87,5 % | 0 / 0 | 36 / 108 |
 
-- Las 24 urgentes de las 120 (8 casos con 3 copias cada uno) quedan como Urgente.
-- Los 7 errores de urgencia son Preferente propuestas como Regular. Otro caso fue a revisión humana porque el modelo dudó.
-- 8 de los 11 errores son de Cardiología.
+Resultado del componente en las 120:
+- **Urgentes:** son 8 casos, es decir, 24 derivaciones. Las 24 quedaron como Urgente.
+- **Urgencia:** 112 correctas. De las otras 8, 7 eran Preferente y quedaron como Regular, y 1 fue a revisión humana porque el modelo dudó.
+- **Especialidad:** 117 correctas. Las otras 3 son un mismo caso repetido: el certificado de aptitud física.
+- **Dónde se equivoca:** de esas 11 derivaciones (8 + 3), 8 son de Cardiología.
 - La matriz de confusión, los errores y las copias con respuestas distintas están en `02_evaluacion.ipynb`.
 
 ### Set de prueba propio: textos ambiguos, vacíos y otras palabras
@@ -91,17 +104,17 @@ Las 80 derivaciones sin etiqueta son copias de las 40 etiquetadas. Para medir en
 
 ## Tres errores explicados
 1. **Soplo cardíaco nuevo, sin síntomas** (DER-046 y sus copias). Etiqueta: Preferente. Componente: Regular. El modelo leyó «sin síntomas» y «control» como una condición estable, y la guía no menciona los hallazgos nuevos. Qué cambiaría: indicar en las instrucciones que un hallazgo nuevo no es un control estable, y pedir que marque duda cuando el caso no calza con la guía.
-2. **Certificado de aptitud física** (DER-106 y sus copias). Etiqueta: Cardiología. Componente: Otra. Es una convención de las etiquetas que la guía no explica. Qué cambiaría: confirmar la convención con la red y escribirla en las instrucciones, en vez de ajustar el componente a estos datos.
+2. **Certificado de aptitud física** (DER-106 y sus copias). Etiqueta: Cardiología. Componente: Otra. Es una convención de las etiquetas que la guía no explica. Qué cambiaría: confirmar la convención con el equipo clínico y escribirla en las instrucciones, en vez de ajustar el componente a estos datos.
 3. **Palpitaciones frecuentes, sin desmayos** (DER-100, DER-048 y DER-115). Etiqueta: Preferente. El modelo propuso Preferente para DER-100 y Regular para las otras dos, que solo cambian «tres» por «cuatro» semanas: no responde siempre igual. Qué cambiaría: consultar tres veces y, si las respuestas no coinciden, mandar el caso a revisión humana.
 
 ## Límites
-- Los resultados del dataset se midieron con los mismos 40 casos que se usaron para diseñar la regla y la red de seguridad, así que son optimistas.
+- Los resultados del dataset se midieron con los mismos 40 casos que se usaron para diseñar la regla y el detector de señales de alarma, así que son optimistas.
 - El set propio es pequeño, lo escribió el mismo asistente que escribió el código y lo etiquetó sin un clínico. El arreglo del respaldo se hizo después de ver sus resultados, así que no es una prueba independiente de ese arreglo.
 - Un texto ambiguo puede quedar como Regular si el modelo no marca duda.
-- La red no distingue antecedentes: un «desmayo hace cinco años» va a revisión humana.
+- El detector no distingue antecedentes: un «desmayo hace cinco años» va a revisión humana.
 - Con 8 urgentes, acertar las 8 solo permite afirmar, con 95 % de confianza, que la tasa real de urgentes perdidas es menor a 31 %.
 - El modelo no responde siempre igual (3 casos con respuestas distintas entre copias) y subestima los casos grises.
-- La red de seguridad reconoce solo los sinónimos de su lista y negaciones simples dentro de la misma frase. Sola detecta las 8 urgentes del dataset, pero 3 de las 10 del set propio: con otras palabras, detectar una urgente depende del modelo.
+- El detector reconoce solo los sinónimos de su lista y negaciones simples dentro de la misma frase. Por sí solo detecta las 8 urgentes del dataset, pero 3 de las 10 del set propio: con otras palabras, detectar una urgente depende del modelo.
 - El patrón de nombres también oculta términos clínicos con mayúscula («Medicina Interna») y no detecta un nombre de pila suelto si no va después de «paciente», «Sra.» o similar, ni nombres escritos en mayúsculas o minúsculas («JUAN PÉREZ»).
 - Si el modelo no responde, el respaldo es seguro pero casi todo queda para revisión humana (108 de 120).
 - Los datos son sintéticos y repetidos: no se sabe cómo funcionaría con derivaciones reales.

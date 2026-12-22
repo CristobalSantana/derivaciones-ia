@@ -144,7 +144,7 @@ def regla_simple(texto):
     return {"especialidad": opciones[0] if len(opciones) == 1 else "Otra", "urgencia": urgencia, "cita": cita, "motivo": "Regla de palabras clave:", "duda": False}
 
 
-# Red de seguridad: palabras que hacen referencia a los signos de alarma de la guía y a sus sinónimos, sin negar. Nunca baja la urgencia.
+# Detector de señales de alarma: palabras que hacen referencia a los signos de alarma de la guía y a sus sinónimos, sin negar. Nunca baja la urgencia.
 ALARMAS = (
     r"dolor (?:de pecho|tor[aá]cico)|opresi[oó]n (?:en el|del) pecho|desmay\w*|s[ií]ncope|p[eé]rdida de (?:la )?conciencia"
     r"|sangr\w*|hematemesis|melena|rectorragia|(?:deposicion\w*|heces) negras|p[eé]rdida de fuerza|esf[ií]nter\w*"
@@ -153,7 +153,7 @@ ALARMAS = (
 )
 
 
-def red_de_seguridad(texto):
+def detectar_alarma(texto):
     return afirmado(ALARMAS, texto)
 
 
@@ -163,12 +163,12 @@ def cita_literal(cita, texto):
     return m and m[0]
 
 
-# Propuesta final: la del modelo, o la regla simple si no respondió, revisada por la red de seguridad.
+# Propuesta final: la del modelo, o la regla simple si no respondió, revisada por el detector de señales de alarma.
 # La explicación tiene hasta 30 palabras y una cita literal del texto entre «».
 def decidir(texto, registro):
     if not texto.strip():
         return {"especialidad": "Otra", "urgencia": "Revisión humana", "explicacion": "Revisión: la derivación no trae texto.", "confianza": "baja"}
-    regla, alarma, respaldo = regla_simple(texto), red_de_seguridad(texto), "respuesta" not in registro
+    regla, alarma, respaldo = regla_simple(texto), detectar_alarma(texto), "respuesta" not in registro
     p = regla if respaldo else registro["respuesta"]
     urgencia, motivo, cita = p["urgencia"], p["motivo"], cita_literal(p["cita"], texto)
     confianza, prefijo = "alta", ""
