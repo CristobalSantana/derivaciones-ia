@@ -23,15 +23,15 @@ URGENTES = [e["derivacion_id"] for e in leer("datos/06_derivaciones/etiquetas.cs
 REGULAR = {"especialidad": "Otra", "urgencia": "Regular", "cita": "", "motivo": "", "duda": False}
 
 
-# CA2: en el paquete se ocultan 5 teléfonos, 3 correos, 2 RUT y 2 nombres, sin tocar los otros 110 textos.
-def test_ca2_paquete():
+# CA2: en el dataset se ocultan 5 teléfonos, 3 correos, 2 RUT y 2 nombres, sin tocar los otros 110 textos.
+def test_ca2_dataset():
     marcas = Counter(re.findall(r"\[[A-Z]+\]", " ".join(OCULTOS.values())))
     assert marcas == {"[TELEFONO]": 5, "[CORREO]": 3, "[RUT]": 2, "[NOMBRE]": 2}
     assert sum(OCULTOS[f["derivacion_id"]] != f["texto"] for f in FILAS) == 10
     assert not any(map(tiene_datos_personales, OCULTOS.values()))
 
 
-# Formatos que no aparecen en el paquete: el dato no debe quedar en el texto.
+# Formatos que no aparecen en el dataset: el dato no debe quedar en el texto.
 @pytest.mark.parametrize("texto, dato", [
     ("Contacto: 9 8765 4321.", "8765"),
     ("Fono (2) 2345 6789.", "2345"),

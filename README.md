@@ -10,7 +10,7 @@ Obtén el código de una de estas dos formas y abre una terminal en la carpeta `
 - **Repositorio:** `git clone https://github.com/CristobalSantana/derivaciones-ia.git`
 
 Después:
-1. Descomprime el paquete de datos del desafío en `datos/` (queda `datos/06_derivaciones/`). No viene incluido.
+1. Descomprime el dataset del desafío en `datos/` (queda `datos/06_derivaciones/`). No viene incluido.
 2. `python -m pip install -r requirements.txt`
 3. `python -m pytest test_componente.py` (29 pruebas).
 4. Abre `01_analisis_datos.ipynb`, `02_evaluacion.ipynb` y `03_set_propio.ipynb`. Las evaluaciones leen las respuestas guardadas en `resultados/modelo.jsonl` y no necesitan API key; la 02 genera `salida.csv`.
@@ -28,7 +28,7 @@ El script solo consulta lo que falta: si alguna consulta falla, repite el comand
 Todas las funciones de esta sección están en `componente.py`.
 
 1. **Ocultar datos personales** (`ocultar`). RUT, teléfonos, correos y nombres se reemplazan por marcas como `[RUT]`. Como segunda capa de privacidad, en caso de que algún dato no se haya ocultado, se creó la función `tiene_datos_personales`: si encuentra algo con forma de RUT, correo o teléfono, el texto no se envía al modelo.
-2. **Modelo** (`consultar_modelo`). Gemini 3.5 Flash-Lite recibe la guía de urgencia y la descripción de la derivación, ya sin datos personales. La descripción va completa, incluidas las frases administrativas: el modelo identifica la parte clínica. Responde con un formato fijo:
+2. **Modelo** (`consultar_modelo`). Gemini 3.5 Flash-Lite recibe la guía de urgencia y la descripción de la derivación (sin datos personales). La descripción va completa, incluidas las frases administrativas: el modelo identifica la parte clínica. Responde con un formato fijo:
    - **Especialidad:** Cardiología, Traumatología, Dermatología, Gastroenterología, Salud mental u Otra.
    - **Urgencia:** Urgente, Preferente o Regular.
    - **Cita:** el fragmento del texto que justifica la urgencia.
@@ -45,15 +45,15 @@ Todas las funciones de esta sección están en `componente.py`.
 5. **Explicación**. Hasta 30 palabras, con una cita literal del texto entre «».
 
 ## Decisiones
-- **Un modelo de lenguaje con la guía como instrucciones, no un clasificador entrenado.** Hay solo 40 derivaciones etiquetadas, y el paquete completo son esos 40 casos repetidos 3 veces: no alcanza para entrenar, y la guía ya define los criterios.
-- **Sin ejemplos del paquete en las instrucciones.** Cada caso tiene copias en la evaluación; mostrarle ejemplos sería darle las respuestas.
-- **El modelo propone y reglas fijas resguardan.** La red de seguridad no depende del modelo: en el paquete, ninguna Urgente quedaría como Regular aunque el modelo respondiera Regular a todo. Con otras palabras protege menos (ver Límites).
-- **Formato fijo de respuesta.** La API obliga a responder dentro de las listas cerradas, y el componente valida cada respuesta.
+- **Un modelo de lenguaje con la guía como instrucciones, no un clasificador entrenado.** Hay 40 derivaciones etiquetadas, y el dataset completo son esos 40 casos repetidos 3 veces una vez que se limpia el texto en el análisis (`01_analisis_datos.ipynb`); en 9 casos cambia un número o un lado del cuerpo entre copias. El objetivo no es entrenar un modelo, sino usar uno ya entrenado por medio de un prompt para clasificar.
+- **Sin ejemplos del dataset en las instrucciones.** Cada caso tiene copias en la evaluación; mostrarle ejemplos sería darle las respuestas.
+- **El modelo propone y reglas fijas resguardan.** La red de seguridad no depende del modelo: en el dataset, ninguna Urgente quedaría como Regular aunque el modelo respondiera Regular a todo. Con otras palabras protege menos (ver Límites).
+- **Formato fijo de respuesta.** En cada consulta se le entrega a la API de Gemini, el modelo de lenguaje, un formato estricto: qué campos debe devolver y qué valores acepta cada uno. Por ejemplo, la urgencia solo puede ser Urgente, Preferente o Regular. Después, el componente revisa la respuesta: si no cumple el formato, la descarta y usa el respaldo.
 - **Respuestas guardadas.** Cada consulta queda en `resultados/modelo.jsonl` con lo enviado y lo respondido: la evaluación se repite igual sin volver a consultar, y lo enviado se puede auditar.
-- **Temperatura por defecto.** Google recomienda no bajarla en los modelos Gemini 3. La variación que eso produce se resguarda con la revisión humana.
+- **Temperatura por defecto.** Google recomienda no bajarla en los modelos Gemini 3. El costo es que el modelo no responde siempre igual (ver Límites).
 - **Regla simple solo con las palabras de la guía**, para que la comparación sea honesta. Los sinónimos están en la red de seguridad.
-- **Ante la duda, se oculta.** El patrón de nombres prefiere ocultar de más.
-- **No se usan `edad_rango` ni `senal_de_alarma`**, porque no calzan con el texto (ver `01_analisis_datos.ipynb`).
+- **Ante la duda, se oculta.** Si existe alguna duda de si una palabra es un nombre, se prefiere ocultar de más en vez de no hacerlo. Por ejemplo, «Medicina Interna» también se oculta, porque tiene la forma de un nombre y apellido.
+- **No se usan `edad_rango` ni `senal_de_alarma`.** La edad no calza con el texto: 6 derivaciones del rango 0-17 dicen «trabaja en jornada completa». `senal_de_alarma` es parte de las etiquetas, y usarla sería darle la respuesta al modelo.
 - **Descartados:** un modelo local (había que instalarlo y descargarlo), GitHub Models (retirado en julio de 2026) y Gemini 3.8 Flash (la cuota gratuita reportada, de unas 20 consultas al día, no alcanzaba para el plazo).
 
 ## Resultados
@@ -95,13 +95,13 @@ Las 80 derivaciones sin etiqueta son copias de las 40 etiquetadas. Para medir en
 3. **Palpitaciones frecuentes, sin desmayos** (DER-100, DER-048 y DER-115). Etiqueta: Preferente. El modelo propuso Preferente para DER-100 y Regular para las otras dos, que solo cambian «tres» por «cuatro» semanas: no responde siempre igual. Qué cambiaría: consultar tres veces y, si las respuestas no coinciden, mandar el caso a revisión humana.
 
 ## Límites
-- Los resultados del paquete se midieron con los mismos 40 casos que se usaron para diseñar la regla y la red de seguridad, así que son optimistas.
+- Los resultados del dataset se midieron con los mismos 40 casos que se usaron para diseñar la regla y la red de seguridad, así que son optimistas.
 - El set propio es pequeño, lo escribió el mismo asistente que escribió el código y lo etiquetó sin un clínico. El arreglo del respaldo se hizo después de ver sus resultados, así que no es una prueba independiente de ese arreglo.
 - Un texto ambiguo puede quedar como Regular si el modelo no marca duda.
 - La red no distingue antecedentes: un «desmayo hace cinco años» va a revisión humana.
 - Con 8 urgentes, acertar las 8 solo permite afirmar, con 95 % de confianza, que la tasa real de urgentes perdidas es menor a 31 %.
 - El modelo no responde siempre igual (3 casos con respuestas distintas entre copias) y subestima los casos grises.
-- La red de seguridad reconoce solo los sinónimos de su lista y negaciones simples dentro de la misma frase. Sola detecta las 8 urgentes del paquete, pero 3 de las 10 del set propio: con otras palabras, detectar una urgente depende del modelo.
+- La red de seguridad reconoce solo los sinónimos de su lista y negaciones simples dentro de la misma frase. Sola detecta las 8 urgentes del dataset, pero 3 de las 10 del set propio: con otras palabras, detectar una urgente depende del modelo.
 - El patrón de nombres también oculta términos clínicos con mayúscula («Medicina Interna») y no detecta un nombre de pila suelto si no va después de «paciente», «Sra.» o similar, ni nombres escritos en mayúsculas o minúsculas («JUAN PÉREZ»).
 - Si el modelo no responde, el respaldo es seguro pero casi todo queda para revisión humana (108 de 120).
 - Los datos son sintéticos y repetidos: no se sabe cómo funcionaría con derivaciones reales.
@@ -110,7 +110,7 @@ Las 80 derivaciones sin etiqueta son copias de las 40 etiquetadas. Para medir en
 - Los datos personales se ocultan antes de cualquier otro paso, y un control final impide enviar un texto si queda algo con forma de RUT, correo o teléfono.
 - Al modelo solo llega el texto oculto. Todo lo enviado queda en `resultados/modelo.jsonl`, y la evaluación comprueba que coincide con el texto oculto (CA2).
 - La explicación se arma desde el texto oculto, así que no puede contener datos personales.
-- El paquete original no se sube al repositorio, y cada archivo publicado se revisó contra los 12 datos personales del paquete.
+- El dataset original no se sube al repositorio, y cada archivo publicado se revisó contra los 12 datos personales del dataset.
 - La API key va en `.env` o como secreto de GitHub, nunca en el código, y se borra de los mensajes de error.
 - En el plan gratuito, Google usa el contenido de las consultas para mejorar sus productos. Aquí es aceptable porque los datos son ficticios y van ocultos; con pacientes reales habría que usar el plan pagado y un acuerdo de tratamiento de datos.
 
@@ -124,7 +124,7 @@ Las 80 derivaciones sin etiqueta son copias de las 40 etiquetadas. Para medir en
 - Lo que hice yo: elegí el problema, conseguí la API key, ejecuté las consultas al modelo (en mi computador y en GitHub Actions), revisé las 40 etiquetas del set propio y los resultados, y pedí que se me explicara cada decisión, cuestionando las que no me convencían.
 - Cómo se validó lo que propuso la IA:
   - 29 pruebas automáticas, incluido un modelo simulado que responde Regular a todo (CA1).
-  - Revisión de las 120 respuestas del modelo para el paquete: ninguna con error, y lo enviado coincide con el texto oculto.
+  - Revisión de las 120 respuestas del modelo para el dataset: ninguna con error, y lo enviado coincide con el texto oculto.
   - Revisé en el CSV original los datos personales que encontró el análisis. En Excel no se veían porque el «;» partía el texto en dos columnas; en un editor de texto sí estaban.
   - Cuestioné si bastaba cruzar las etiquetas en vez de usar un modelo. Se comprobó que el modelo no recibe las etiquetas y que la especialidad no determina la urgencia: en Cardiología hay casos urgentes, preferentes y regulares.
 - Correcciones: la búsqueda de «rut» sin distinguir mayúsculas confundía «control de rutina» con un RUT; se corrigió exigiendo «RUT» con límites de palabra. El respaldo que propuso la IA dejaba pasar una urgente cuando el modelo no respondía; lo mostró el set propio y se corrigió.
