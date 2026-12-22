@@ -40,7 +40,7 @@ Todas las funciones de esta sección están en `componente.py`.
    - Si dice otra cosa y hay una señal de alarma, va a revisión humana.
    - Si duda o su cita no está en el texto, va a revisión humana.
    - Si no, queda lo que propone el modelo.
-   - Si el modelo no responde, se usa la regla simple marcada como «Respaldo», con confianza baja: solo se acepta si dice Urgente; lo demás va a revisión humana.
+   - Si el modelo no responde, se devuelve la regla simple marcada como «Respaldo», con confianza baja. Si propone Urgente, queda Urgente; si no, va a revisión humana y la explicación muestra qué propuso la regla.
    - Los textos vacíos no se envían al modelo y van a revisión humana.
 5. **Explicación**. Hasta 30 palabras, con una cita literal del texto entre «».
 
@@ -57,13 +57,13 @@ Todas las funciones de esta sección están en `componente.py`.
 - **Descartados:** un modelo local (había que instalarlo y descargarlo), GitHub Models (retirado en julio de 2026) y Gemini 3.8 Flash (la cuota gratuita reportada, de unas 20 consultas al día, no alcanzaba para el plazo).
 
 ## Pruebas automáticas
-`test_componente.py` tiene 29 pruebas que comprueban que el código hace lo que dice este README. No necesitan API key: Gemini se reemplaza por un modelo simulado. CA1 a CA4 son los criterios de aceptación del desafío.
+`test_componente.py` tiene 29 pruebas que comprueban que el código hace lo que dice este README. No necesitan API key: Gemini se reemplaza por un modelo simulado. CA1 a CA4 son criterios de aceptación del desafío; el CA5 (métricas y tres errores explicados) se cumple en este README.
 
 | Qué comprueban | Pruebas |
 |---|---|
 | Los datos personales se ocultan en distintos formatos, y al modelo solo llega texto sin ellos (CA2) | 15 |
 | El detector reconoce alarmas y negaciones, y ninguna Urgente del dataset queda como Regular aunque el modelo responda Regular a todo (CA1) | 8 |
-| Si el modelo no responde, entra el respaldo y lo que no es Urgente va a revisión humana (CA4) | 3 |
+| Si el modelo no responde, se devuelve la regla simple marcada como respaldo, y lo que no es Urgente va a revisión humana (CA4) | 3 |
 | La explicación tiene hasta 30 palabras y una cita literal del texto (CA3) | 2 |
 | Un texto vacío no se envía al modelo y va a revisión humana | 1 |
 
@@ -83,7 +83,7 @@ Resultado del componente en las 120:
 - **Urgentes:** son 8 casos, es decir, 24 derivaciones. Las 24 quedaron como Urgente.
 - **Urgencia:** 112 correctas. De las otras 8, 7 eran Preferente y quedaron como Regular, y 1 fue a revisión humana porque el modelo dudó.
 - **Especialidad:** 117 correctas. Las otras 3 son un mismo caso repetido: el certificado de aptitud física.
-- **Dónde se equivoca:** de esas 11 derivaciones (8 + 3), 8 son de Cardiología.
+- **Errores por tipo de derivación:** de esas 11 (8 + 3), 8 son de Cardiología (de 24), 2 de Otra (de 15) y 1 de Traumatología (de 27). En Dermatología, Gastroenterología y Salud mental no hubo errores.
 - La matriz de confusión, los errores y las copias con respuestas distintas están en `02_evaluacion.ipynb`.
 
 ### Set de prueba propio: textos ambiguos, vacíos y otras palabras
@@ -100,6 +100,7 @@ Resultado del componente en las 120:
 - Gemini no respondió 4 consultas por saturación (error 503), que cuentan como error del modelo solo. En las 28 que respondió y tenían urgencia definida, acertó las 28.
 - **Esa falla mostró un error real:** el respaldo dejó como Regular un caso de ideas de suicidio con plan (NUE-005). Se corrigió: sin el modelo, solo se acepta un Urgente y lo demás va a revisión humana. La tabla ya incluye esa corrección.
 - Las 10 urgentes quedan como Urgente (9) o en revisión humana (1). Los 3 textos vacíos o sin datos van a revisión humana.
+- **Aciertos por tipo de derivación:** urgentes parafraseadas 7 de 8, preferentes parafraseadas 3 de 4, síntomas negados 5 de 6, antecedentes 0 de 3, ambiguas 2 de 5, vacías 3 de 3, con datos personales 4 de 5, con abreviaturas 3 de 3 y de otra especialidad 3 de 3.
 - Fallan 2 de los 5 ambiguos («Paciente con molestias varias…» y uno solo administrativo): quedan como Regular porque el modelo no marcó duda. Qué cambiaría: pedirle que marque duda si el texto no describe un síntoma o diagnóstico, y medirlo con textos nuevos.
 
 ## Tres errores explicados

@@ -123,12 +123,12 @@ def test_ca3_explicacion(registro):
         assert re.search(r"«(.+?)»", explicacion)[1] in texto
 
 
-# CA4: si el modelo no respondió, se usa la regla simple, marcada como respaldo y con confianza baja.
+# CA4: si el modelo no respondió, se devuelve la regla simple, marcada como respaldo y con confianza baja.
 def test_ca4_respaldo():
     for texto in OCULTOS.values():
-        final = decidir(texto, {"error": "sin respuesta"})
+        final, regla = decidir(texto, {"error": "sin respuesta"}), regla_simple(texto)
         assert final["explicacion"].startswith("Respaldo") and final["confianza"] == "baja"
-        assert final["especialidad"] == regla_simple(texto)["especialidad"]
+        assert final["especialidad"] == regla["especialidad"] and regla["urgencia"] in final["explicacion"]
 
 
 # Sin modelo, solo se acepta un Urgente de la regla: todo lo demás va a revisión humana.

@@ -141,7 +141,7 @@ def regla_simple(texto):
     else:
         opciones = [e for e, h in halladas.items() if h and len(h) == max(map(len, halladas.values()))]
     cita = cita or (destino and destino[0]) or next((h[0] for h in halladas.values() if h), " ".join(texto.split()[:8]))
-    return {"especialidad": opciones[0] if len(opciones) == 1 else "Otra", "urgencia": urgencia, "cita": cita, "motivo": "Regla de palabras clave:", "duda": False}
+    return {"especialidad": opciones[0] if len(opciones) == 1 else "Otra", "urgencia": urgencia, "cita": cita, "motivo": f"La regla simple propone {urgencia}:", "duda": False}
 
 
 # Detector de señales de alarma: palabras que hacen referencia a los signos de alarma de la guía y a sus sinónimos, sin negar. Nunca baja la urgencia.
