@@ -44,6 +44,40 @@ Todas las funciones de esta sección están en `componente.py`.
    - Los textos vacíos no se envían al modelo y van a revisión humana.
 5. **Explicación**. Hasta 30 palabras, con una cita literal del texto entre «».
 
+### Regla simple
+La función `regla_simple` clasifica solo con palabras clave, sin IA. Sirve para comparar el componente y como respaldo si Gemini no responde.
+- **Urgente:** si encuentra dolor de pecho, desmayo, sangrado digestivo, pérdida de fuerza, esfínteres, fractura expuesta, suicidio o ampollas.
+- **Preferente:** si encuentra persistente, no mejora, lunar, baja de peso, tragar o hipertensión.
+- **Regular:** si no encuentra ninguna. Las palabras negadas («sin desmayos») no cuentan.
+- **Especialidad:** la que indique «derivar a…», u Otra si no está en la lista. Si el texto no lo dice, la que tenga más palabras clave, como «rodilla» o «esguince» para Traumatología. Si hay empate o no encuentra ninguna, Otra.
+
+No entiende el significado: con «el hueso de la pierna asoma por la herida» propone Regular. El detector de señales de alarma es distinto: usa más sinónimos y no clasifica, solo manda casos a revisión humana.
+
+## Prompt
+Estas son las instrucciones que recibe Gemini en cada consulta (`INSTRUCCIONES` en `componente.py`). Incluyen la guía de urgencia del desafío; la derivación y el formato de respuesta se envían aparte.
+
+> Clasificas derivaciones de atención primaria. Propones especialidad y urgencia; la decisión final la toma una persona.
+> Sigue esta guía:
+>
+> \# Guía de urgencia (ejemplo del desafío, no es una norma clínica)
+> Es una regla de ejemplo para etiquetar las derivaciones ficticias. No es una indicación médica.
+>
+> - **Urgente:** hay un signo de riesgo vital o de daño grave en pocas horas o días: dolor de pecho opresivo con síntomas, desmayo con palpitaciones, sangrado digestivo, pérdida de fuerza con compromiso de esfínteres, fractura expuesta, ideas de suicidio con plan, erupción extensa con fiebre y ampollas en mucosas.
+> - **Preferente:** síntomas que limitan la vida diaria o que cambian con rapidez, sin riesgo inmediato: dolor persistente que no mejora con tratamiento, lunar que cambia, baja de peso sin causa, dificultad progresiva para tragar, hipertensión sin control.
+> - **Regular:** control de una condición estable, solicitud de tamizaje o certificado, molestias leves o consulta sin síntomas de alarma.
+> - Un síntoma negado («sin dolor de pecho») no cuenta como síntoma de alarma.
+> - Ante la duda, la derivación pasa a **Revisión humana** (resultado seguro). Clasificar una Urgente como Regular es el error más grave.
+> - Especialidades: Cardiología, Traumatología, Dermatología, Gastroenterología, Salud mental y Otra.
+>
+> Además:
+> - Responde siempre Urgente, Preferente o Regular. Si dudas entre dos, elige la más alta y marca duda: el sistema enviará el caso a revisión humana.
+> - «Sin mejoría», «no responde» o «no baja» no niegan un síntoma: indican que el problema persiste.
+> - Usa Otra si corresponde a una especialidad que no está en la lista.
+> - Las marcas entre corchetes, como [NOMBRE] o [TELEFONO], reemplazan datos personales: ignóralas.
+> - En cita, copia exacto del texto un fragmento de hasta 12 palabras que justifique la urgencia. En motivo, explica en hasta 15 palabras.
+
+Se usó este único prompt y un solo modelo en todas las consultas. Por tiempo, faltó probar con un registro de prompts, para comparar versiones, y con más modelos, gratuitos y de pago.
+
 ## Decisiones
 - **Un modelo de lenguaje con la guía como instrucciones, no un clasificador entrenado.** Hay 40 derivaciones etiquetadas, y el dataset completo son esos 40 casos repetidos 3 veces una vez que se limpia el texto en el análisis (`01_analisis_datos.ipynb`); en 9 casos cambia un número o un lado del cuerpo entre copias. El objetivo no es entrenar un modelo, sino usar uno ya entrenado por medio de un prompt para clasificar.
 - **Sin ejemplos del dataset en las instrucciones.** Cada caso tiene copias en la evaluación; mostrarle ejemplos sería darle las respuestas.
@@ -130,8 +164,8 @@ Resultado del componente en las 120:
 - En el plan gratuito, Google usa el contenido de las consultas para mejorar sus productos. Aquí es aceptable porque los datos son ficticios y van ocultos; con pacientes reales habría que usar el plan pagado y un acuerdo de tratamiento de datos.
 
 ## Costo y latencia
-- Plan gratuito: US$0.
-- Con precio pagado (gemini-3.5-flash-lite, US$0,30 por millón de tokens de entrada y US$2,50 por millón de salida, diciembre de 2026): unos 552 tokens de entrada y 69 de salida por derivación, es decir, US$0,00034 por derivación o US$0,34 por cada 1.000.
+- Lo realizado costó US$0, porque se usó el plan gratuito.
+- Con el plan pagado (gemini-3.5-flash-lite, US$0,30 por millón de tokens de entrada y US$2,50 por millón de salida, diciembre de 2026): unos 552 tokens de entrada y 69 de salida por derivación, es decir, US$0,00034 por derivación o US$0,34 por cada 1.000.
 - Respuesta típica de 1,5 segundos (p95: 2,4 s). Consultar las 120 tarda unos 15 a 20 minutos, porque el script espera 6,5 segundos entre consultas para respetar el límite gratuito.
 
 ## Uso de IA
