@@ -57,7 +57,7 @@ Todas las funciones de esta sección están en `componente.py`.
 - **Descartados:** un modelo local (había que instalarlo y descargarlo), GitHub Models (retirado en julio de 2026) y Gemini 3.8 Flash (la cuota gratuita reportada, de unas 20 consultas al día, no alcanzaba para el plazo).
 
 ## Pruebas automáticas
-`test_componente.py` tiene 29 pruebas que comprueban que el código hace lo que dice este README. No necesitan API key: Gemini se reemplaza por un modelo simulado.
+`test_componente.py` tiene 29 pruebas que comprueban que el código hace lo que dice este README. No necesitan API key: Gemini se reemplaza por un modelo simulado. CA1 a CA4 son los criterios de aceptación del desafío.
 
 | Qué comprueban | Pruebas |
 |---|---|
@@ -87,7 +87,7 @@ Resultado del componente en las 120:
 - La matriz de confusión, los errores y las copias con respuestas distintas están en `02_evaluacion.ipynb`.
 
 ### Set de prueba propio: textos ambiguos, vacíos y otras palabras
-40 derivaciones nuevas, con las etiquetas definidas antes de ver los resultados: urgentes parafraseadas, síntomas negados, antecedentes, textos ambiguos y vacíos, datos personales y abreviaturas.
+40 derivaciones nuevas, con las etiquetas definidas antes de ver los resultados: urgentes y preferentes parafraseadas, síntomas negados, antecedentes, textos ambiguos y vacíos, descripciones que incluyen datos personales (nombre, RUT, teléfono o correo), descripciones con abreviaturas y especialidades fuera de la lista.
 
 | Variante | Urgencia correcta | Urgentes o dudosas como Regular (de 18) | A revisión humana |
 |---|---|---|---|
@@ -98,7 +98,7 @@ Resultado del componente en las 120:
 
 - Aquí 8 de las 40 esperan revisión humana, y mandarlas a revisión cuenta como acierto.
 - Gemini no respondió 4 consultas por saturación (error 503), que cuentan como error del modelo solo. En las 28 que respondió y tenían urgencia definida, acertó las 28.
-- **Esa falla mostró un error real:** el respaldo dejó como Regular un caso de ideas de suicidio con plan (NUE-005). Se corrigió: sin el modelo, solo se acepta un Urgente y lo demás va a revisión humana. La tabla ya incluye el arreglo.
+- **Esa falla mostró un error real:** el respaldo dejó como Regular un caso de ideas de suicidio con plan (NUE-005). Se corrigió: sin el modelo, solo se acepta un Urgente y lo demás va a revisión humana. La tabla ya incluye esa corrección.
 - Las 10 urgentes quedan como Urgente (9) o en revisión humana (1). Los 3 textos vacíos o sin datos van a revisión humana.
 - Fallan 2 de los 5 ambiguos («Paciente con molestias varias…» y uno solo administrativo): quedan como Regular porque el modelo no marcó duda. Qué cambiaría: pedirle que marque duda si el texto no describe un síntoma o diagnóstico, y medirlo con textos nuevos.
 
@@ -109,20 +109,21 @@ Resultado del componente en las 120:
 
 ## Límites
 - Los resultados del dataset se midieron con los mismos 40 casos que se usaron para diseñar la regla y el detector de señales de alarma, así que son optimistas.
-- El set propio es pequeño, lo escribió el mismo asistente que escribió el código y lo etiquetó sin un clínico. El arreglo del respaldo se hizo después de ver sus resultados, así que no es una prueba independiente de ese arreglo.
+- El set propio lo escribió el LLM Claude Opus 5.5, que también ayudó con el código, y lo etiquetó sin un clínico. Con ese set se descubrió y corrigió la falla del respaldo (dejaba como Regular un caso de suicidio si Gemini no respondía). Como el resultado final se midió con los mismos textos, no prueba que la corrección funcione con textos nuevos.
 - Un texto ambiguo puede quedar como Regular si el modelo no marca duda.
 - El detector no distingue antecedentes: un «desmayo hace cinco años» va a revisión humana.
-- Con 8 urgentes, acertar las 8 solo permite afirmar, con 95 % de confianza, que la tasa real de urgentes perdidas es menor a 31 %.
-- El modelo no responde siempre igual (3 casos con respuestas distintas entre copias) y subestima los casos grises.
+- Acertar 8 de 8 urgentes no garantiza que no se pierda ninguna. Si el componente perdiera un 31 % de las urgentes, aún acertaría las 8 por azar un 5 % de las veces (0,69⁸ ≈ 0,05). Por eso, con 95 % de confianza, solo se puede afirmar que pierde como máximo cerca de un 31 %.
+- El modelo no responde siempre igual: en 3 casos, las copias recibieron resultados distintos. Por ejemplo, el mismo caso de mareos con zumbido quedó como Preferente, como Regular y en revisión humana.
+- El modelo tiende a dar menos prioridad a los casos intermedios: los 7 errores de urgencia eran Preferente y quedaron como Regular, como el soplo cardíaco nuevo sin síntomas.
 - El detector reconoce solo los sinónimos de su lista y negaciones simples dentro de la misma frase. Por sí solo detecta las 8 urgentes del dataset, pero 3 de las 10 del set propio: con otras palabras, detectar una urgente depende del modelo.
-- El patrón de nombres también oculta términos clínicos con mayúscula («Medicina Interna») y no detecta un nombre de pila suelto si no va después de «paciente», «Sra.» o similar, ni nombres escritos en mayúsculas o minúsculas («JUAN PÉREZ»).
+- El patrón de nombres también oculta términos clínicos con mayúscula («Medicina Interna»). En cambio, no detecta un nombre de pila suelto si no va después de «paciente», «Sra.» o similar, ni nombres escritos en mayúsculas o minúsculas («JUAN PÉREZ»). La segunda capa solo revisa RUT, correos y teléfonos, así que esos nombres sí llegarían al modelo. En el dataset y en el set propio no ocurrió.
 - Si el modelo no responde, el respaldo es seguro pero casi todo queda para revisión humana (108 de 120).
 - Los datos son sintéticos y repetidos: no se sabe cómo funcionaría con derivaciones reales.
 
 ## Privacidad
 - Los datos personales se ocultan antes de cualquier otro paso, y un control final impide enviar un texto si queda algo con forma de RUT, correo o teléfono.
-- Al modelo solo llega el texto oculto. Todo lo enviado queda en `resultados/modelo.jsonl`, y la evaluación comprueba que coincide con el texto oculto (CA2).
-- La explicación se arma desde el texto oculto, así que no puede contener datos personales.
+- Al modelo solo llega el texto con los datos personales censurados. Todo lo enviado queda en `resultados/modelo.jsonl`, y la evaluación comprueba que coincide con ese texto censurado (CA2).
+- La explicación se arma desde el texto censurado, así que no incluye los datos que se ocultaron.
 - El dataset original no se sube al repositorio, y cada archivo publicado se revisó contra los 12 datos personales del dataset.
 - La API key va en `.env` o como secreto de GitHub, nunca en el código, y se borra de los mensajes de error.
 - En el plan gratuito, Google usa el contenido de las consultas para mejorar sus productos. Aquí es aceptable porque los datos son ficticios y van ocultos; con pacientes reales habría que usar el plan pagado y un acuerdo de tratamiento de datos.
@@ -133,11 +134,11 @@ Resultado del componente en las 120:
 - Respuesta típica de 1,5 segundos (p95: 2,4 s). Consultar las 120 tarda unos 15 a 20 minutos, porque el script espera 6,5 segundos entre consultas para respetar el límite gratuito.
 
 ## Uso de IA
-- Usé Claude (Anthropic) como asistente: propuso y escribió el análisis de datos, el código, las pruebas y los borradores de este README. Gemini 3.5 Flash-Lite es el modelo dentro del componente.
+- Usé Claude (Anthropic) como asistente: me ayudó con el análisis de datos, el código, las pruebas y los borradores de este README. Gemini 3.5 Flash-Lite es el modelo dentro del componente.
 - Lo que hice yo: elegí el problema, conseguí la API key, ejecuté las consultas al modelo (en mi computador y en GitHub Actions), revisé las 40 etiquetas del set propio y los resultados, y pedí que se me explicara cada decisión, cuestionando las que no me convencían.
 - Cómo se validó lo que propuso la IA:
   - 29 pruebas automáticas, incluido un modelo simulado que responde Regular a todo (CA1).
-  - Revisión de las 120 respuestas del modelo para el dataset: ninguna con error, y lo enviado coincide con el texto oculto.
+  - Revisión de las 120 respuestas del modelo para el dataset: ninguna con error, y lo enviado coincide con el texto censurado.
   - Revisé en el CSV original los datos personales que encontró el análisis. En Excel no se veían porque el «;» partía el texto en dos columnas; en un editor de texto sí estaban.
   - Cuestioné si bastaba cruzar las etiquetas en vez de usar un modelo. Se comprobó que el modelo no recibe las etiquetas y que la especialidad no determina la urgencia: en Cardiología hay casos urgentes, preferentes y regulares.
 - Correcciones: la búsqueda de «rut» sin distinguir mayúsculas confundía «control de rutina» con un RUT; se corrigió exigiendo «RUT» con límites de palabra. El respaldo que propuso la IA dejaba pasar una urgente cuando el modelo no respondía; lo mostró el set propio y se corrigió.
@@ -147,7 +148,7 @@ Resultado del componente en las 120:
 |---|---|
 | `componente.py` | El componente |
 | `correr_modelo.py` | Consulta el modelo (necesita la key) |
-| `test_componente.py` | Pruebas de CA1 a CA4 |
+| `test_componente.py` | Las 29 pruebas automáticas |
 | `01_analisis_datos.ipynb` | Análisis de los datos; genera `entrada/derivaciones_ocultas.csv` |
 | `02_evaluacion.ipynb` | Evaluación; genera `salida.csv` |
 | `03_set_propio.ipynb` | Prueba con 40 derivaciones nuevas |
